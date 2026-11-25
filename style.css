@@ -1,0 +1,280 @@
+/* DogValley — Estilos da interface */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #17251d;
+    color: #fff3d8;
+    font: 600 15px system-ui,sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+}
+
+header {
+    width: min(1100px,100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+h1 {
+    margin: 0;
+    font-size: 25px;
+    color: #ffda83;
+    letter-spacing: -1px;
+}
+
+small {
+    color: #b8c8b0;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+    border: 2px solid #9b7041;
+    border-radius: 0;
+    background: #f8d797;
+    color: #462b1b;
+    padding: 8px 13px;
+}
+
+button:hover {
+    background: #ffe9b5;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.wallet {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #314532;
+    padding: 5px 12px;
+    border: 2px solid #78956a;
+    box-shadow: 3px 3px 0 #111b14;
+    border-radius: 0;
+}
+
+.wallet img {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+main {
+    position: relative;
+    width: min(1100px,100%);
+    border: 4px solid #3c5037;
+    border-radius: 0;
+    overflow: hidden;
+    line-height: 0;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+    touch-action: none;
+}
+
+footer {
+    width: min(1100px,100%);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    color: #c0d0b7;
+}
+
+.modal {
+    position: absolute;
+    inset: 0;
+    background: #142019aa;
+    display: grid;
+    place-items: center;
+    line-height: 1.4;
+    padding: 15px;
+}
+
+.modal[hidden] {
+    display: none;
+}
+
+.controls {
+    display: grid;
+    grid-template-columns: repeat(3,45px);
+    gap: 4px;
+    justify-content: center;
+    margin: 4px 0 14px;
+    touch-action: none;
+}
+
+.controls button {
+    padding: 8px;
+    touch-action: none;
+}
+
+.controls button:first-child {
+    grid-column: 2;
+}
+
+.controls button:nth-child(2) {
+    grid-column: 1;
+}
+
+.hint {
+    font-size: 13px;
+}
+
+@media (min-width:800px) {
+    .controls {
+        display: none;
+    }
+}
+
+/* Diário de aventura e ação contextual */
+.quest-hud {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    width: min(255px, 58%);
+    display: grid;
+    gap: 5px;
+    padding: 10px 12px;
+    background: #25382cf2;
+    border: 2px solid #b5bb72;
+    box-shadow: 3px 3px #19291d99;
+    color: #f9efce;
+    line-height: 1.3;
+    pointer-events: none;
+}
+.eyebrow { font-size: 10px; letter-spacing: 1.5px; font-weight: 800; }
+.quest-hud .eyebrow { color: #c8d49c; }
+.quest-hud strong { font-size: 15px; color: #ffe09a; }
+#questText { font-size: 12px; font-weight: 500; }
+.world-prompt {
+    position: absolute;
+    z-index: 4;
+    padding: 7px 10px;
+    min-height: 0;
+    border: 3px solid #4e311f;
+    outline: 2px solid #f6d98f;
+    box-shadow: 4px 4px 0 #2b1a10;
+    border-radius: 0;
+    background: #f8e7b7;
+    color: #4a311f;
+    white-space: nowrap;
+    line-height: 1;
+    font-size: 12px;
+}
+.world-prompt::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    bottom: -9px;
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 9px solid #4e311f;
+}
+.world-prompt::before {
+    content: '';
+    position: absolute;
+    left: 13px;
+    bottom: -5px;
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 7px solid #f8e7b7;
+    z-index: 1;
+}
+.world-prompt[hidden] {
+    display: none;
+}
+
+/* Pet Shop — janela inspirada em menus de RPG retrô */
+.modal { z-index: 5; background: #15231bd1; overflow: auto; }
+.shop-panel {
+    width: min(620px, 100%);
+    max-height: 100%;
+    overflow: auto;
+    background: #e5d2a0;
+    color: #493022;
+    border: 4px solid #5d3926;
+    outline: 3px solid #d0a05c;
+    box-shadow: 0 0 0 4px #2a1b12, 8px 8px 0 #2a1b12;
+    line-height: 1.4;
+    image-rendering: pixelated;
+}
+.shop-header {
+    width: 100%;
+    padding: 16px 18px;
+    display: flex;
+    align-items: flex-start;
+    background: #7b4e30;
+    color: #fff2ce;
+    border-bottom: 4px solid #c89254;
+    box-shadow: inset 0 -4px 0 #5c3923;
+}
+.shop-header .eyebrow { color: #f0c87d; }
+.shop-header h2 { font-size: 30px; margin: 3px 0; letter-spacing: -1px; }
+.shop-header p { font-size: 13px; font-weight: 500; margin: 0; }
+.shop-close { padding: 0; width: 34px; height: 34px; font-size: 24px; line-height: 1; border-radius: 0; box-shadow: 3px 3px 0 #362014; }
+.shop-body { padding: 14px 18px; background: #efe0b8; }
+.shop-section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.shop-section-title h3 { font-size: 17px; margin: 0; }
+.shop-wallet { display: flex; gap: 6px; align-items: center; background: #ddc286; border: 2px solid #b17f46; padding: 4px 9px; box-shadow: 3px 3px 0 #b7925b; }
+.shop-wallet img, .price img { width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; }
+.catalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.product { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #f5e5be; border: 3px solid #c5985e; box-shadow: inset 0 0 0 2px #e8c98b, 4px 4px 0 #d2b17d; }
+.product-art { display: grid; place-items: center; min-height: 64px; background: #dcc896; border: 3px solid #cbab70; box-shadow: inset 0 0 0 2px #ecd9ab; }
+.product-art img { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; }
+.product h4 { margin: 0; font-size: 16px; }
+.product p { margin: 0; font-weight: 500; font-size: 13px; flex: 1; }
+.price { display: flex; align-items: center; gap: 5px; font-weight: 800; }
+.product button { width: 100%; border-radius: 0; background: #57774a; color: #fff5db; border-color: #395733; box-shadow: 3px 3px 0 #395733; }
+.product button:hover:not(:disabled) { background: #688b58; }
+.product button:disabled { box-shadow: none; }
+.shop-bag { margin-top: 16px; background: #ddc48f; padding: 10px; display: grid; gap: 3px; border: 3px solid #b27f49; box-shadow: inset 0 0 0 2px #ebd6ab; }
+.shop-bag span { font-size: 10px; letter-spacing: 1px; }
+.shop-bag strong { font-size: 13px; }
+.shop-message { font-size: 12px; min-height: 17px; margin: 10px 0 0; }
+.shop-footer { padding: 10px 18px; background: #ddc48f; border-top: 3px solid #b98552; display: flex; align-items: center; justify-content: space-between; gap: 10px; box-shadow: inset 0 4px 0 #ebd4a3; }
+.shop-footer span { font-size: 11px; }
+.shop-footer button { border-radius: 3px; }
+@media (max-width: 600px) {
+    .quest-hud { top: 5px; left: 5px; padding: 6px 8px; gap: 2px; }
+    .quest-hud strong { font-size: 12px; }
+    #questText { font-size: 10px; }
+    .modal { place-items: start center; padding: 7px; }
+    .shop-header, .shop-body, .shop-footer { padding: 9px; }
+    .shop-header h2 { font-size: 21px; }
+    .catalog { gap: 6px; }
+    .product { padding: 7px; gap: 5px; }
+    .product h4, .product p { font-size: 12px; }
+    .product-art { min-height: 38px; }
+    .product-art img { width: 36px; height: 36px; }
+}
+
+.shop-panel, .shop-panel button, .shop-panel p, .shop-panel h2, .shop-panel h3, .shop-panel h4, .shop-panel strong, .shop-panel span {
+    font-family: "Trebuchet MS", "Verdana", system-ui, sans-serif;
+}
+.shop-header h2, .shop-section-title h3, .product h4 {
+    text-transform: none;
+}

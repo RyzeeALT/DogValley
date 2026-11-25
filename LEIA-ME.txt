@@ -1,0 +1,7 @@
+DogValley 0.7 — Protótipo de aventura
+Abra index.html no navegador. Não precisa instalar dependências.
+WASD ou setas: andar. E ou botão contextual: interagir. Esc: fechar a loja.
+Aproxime-se de um cachorro, aceite a missão, encontre o brinquedo perdido e devolva-o.
+A recompensa base é de 12 moedas. Petisco (5 moedas) acrescenta 8 na próxima entrega; o kit (25) acrescenta 5 permanentemente.
+Entre no Pet Shop e interaja com o balcão para comprar.
+O progresso é salvo no navegador. Moedas da versão anterior são aproveitadas quando o armazenamento é compartilhado; bônus antigos de clique não são migrados.
