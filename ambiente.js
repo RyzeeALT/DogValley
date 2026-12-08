@@ -32,7 +32,9 @@ const ambiente = (() => {
         ctx.globalAlpha=1;
         // Pontas de capim que oscilam em passos de pixel.
         for (const [x,y] of mato) {
-            const sway=Math.round(Math.sin(t/350+x)*2);
+            const distancia = Math.hypot(jogador.x-x,jogador.y-y);
+            const contato = jogador.walk ? Math.max(0,1-distancia/64) : 0;
+            const sway=Math.round(Math.sin(t/350+x)*2 + Math.sign(x-jogador.x)*contato*8);
             pixel(ctx,x,y,3,6,'#398c39');
             pixel(ctx,x+sway-2,y-4,3,5,'#56a944');
             pixel(ctx,x+sway+3,y-2,3,4,'#83c94b');

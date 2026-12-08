@@ -105,5 +105,10 @@ const polimento = (() => {
         }
         ctx.restore();
     }
-    return { atualizar, pocas, poco, insetos, brilhoRaio, consumirTrovao, umidade:()=>umidade };
+    function mascaraPocas(ctx,id) {
+        if(umidade<.025)return;
+        for(const [x,y,w,h] of locais[id])forma(ctx,x,y,Math.max(2,Math.round(w*Math.sqrt(umidade))),Math.max(2,Math.round(h*Math.sqrt(umidade))),'#fff');
+    }
+    function limpar() { umidade=0; relampago=0; proximo=12; trovoada=-1; tempo=0; raioSom=false; }
+    return { limpar, atualizar, mascaraPocas, pocas, poco, insetos, brilhoRaio, consumirTrovao, umidade:()=>umidade };
 })();

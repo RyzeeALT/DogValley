@@ -107,5 +107,6 @@ const vida = (() => {
         }
         ctx.restore();
     }
-    return { atualizar, pose, simbolo };
+    function limpar(caes) { caes.forEach(cao => estados.delete(cao)); }
+    return { limpar, atualizar, pose, simbolo };
 })();

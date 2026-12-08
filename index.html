@@ -3,15 +3,18 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>DogValley • Protótipo</title>
+    <title>DogValley</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="interface.css">
+    <link rel="stylesheet" href="avancado.css">
+    <link rel="stylesheet" href="companheiros.css">
 </head>
 <body>
     <!-- Cabeçalho e carteira -->
     <header>
         <div>
             <h1>DogValley</h1>
-            <small>Protótipo 0.14 · Exploração</small>
+            <small id="regionLabel">Vila Central · Aventura</small>
         </div>
         <div class="wallet">
             <img id="coinIcon" src="assets/coin_0_0.png" alt="Moeda">
@@ -27,14 +30,18 @@
             <strong id="questTitle">Um novo amigo</strong>
             <span id="questText">Aproxime-se de um cachorro e pressione E.</span>
         </div>
+        <aside id="miniTools" aria-label="Minimapa">
+            <button id="mapToggle" aria-label="Mostrar ou esconder minimapa" title="Minimapa (F3)">−</button>
+            <div id="miniMap"><strong id="miniName">Vila Central</strong><canvas id="miniCanvas" width="156" height="117" aria-label="Mapa da região"></canvas><span id="miniGoal"></span></div>
+        </aside>
         <button id="worldPrompt" class="world-prompt" hidden>Interagir</button>
         <div class="modal" id="shop" hidden>
             <section class="shop-panel" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
                 <header class="shop-header">
                     <div>
-                        <span class="eyebrow">DOGVALLEY · COMÉRCIO LOCAL</span>
+                        <span class="eyebrow">PET SHOP</span>
                         <h2 id="shopTitle">Pet Shop</h2>
-                        <p>Tudo para os seus novos amigos.</p>
+                        <p>Petiscos e brinquedos para seus amigos.</p>
                     </div>
                     <button id="close" class="shop-close" aria-label="Fechar loja">×</button>
                 </header>
@@ -50,7 +57,7 @@
                     </div>
                     <p id="shopMessage" class="shop-message" role="status">Escolha um item para sua aventura.</p>
                 </div>
-                <div class="shop-footer"><span>Atendimento presencial</span><button id="leave">Voltar ao mapa</button></div>
+                
             </section>
         </div>
     </main>
@@ -59,7 +66,7 @@
     <footer>
         <span>WASD / setas para andar · Shift para correr · E para interagir · Esc para fechar/cancelar</span>
         <span id="status" role="status">Explore a vila e ajude os cachorros.</span>
-        <button id="reset">Reiniciar</button>
+        <div class="quick-actions"><button id="dogsButton" title="Meus cães">Cães <kbd>C</kbd></button><button id="journalButton" title="Diário (J)">Diário <kbd>J</kbd></button><button id="bagButton" title="Mochila (I)">Mochila <kbd>I</kbd></button><button id="pauseButton" title="Pausa (Esc)">Pausa <kbd>Esc</kbd></button></div>
     </footer>
 
     <!-- Controles para celular -->
@@ -70,6 +77,24 @@
         <button data-key="ArrowRight">▶</button>
     </div>
 
+    <section id="debugTools" hidden aria-label="Ferramentas de desenvolvimento">
+        <strong>DOGVALLEY / DEBUG</strong><button id="debugClose" aria-label="Fechar">×</button>
+        <div id="debugStats"></div><label><input id="debugCollisions" type="checkbox"> Exibir colisões</label>
+        <div><button data-debug="time">+6 horas</button><button data-debug="rain">Chuva</button><button data-debug="teleport">Trocar região</button></div>
+        <small>F2 / Esc · Sem alterar moedas ou conquistas.</small>
+    </section>
+    <section id="photoTools" hidden aria-label="Modo fotografia"><button id="photoCapture">Salvar foto</button><button id="photoExit">Sair (Esc)</button></section>
+    <div id="techToast" class="tech-toast" role="status" aria-live="polite" hidden>
+        <strong></strong><span></span>
+    </div>
+
+    <!-- Interface independente do cenário. -->
+    <div id="uiOverlay" class="dv-overlay" hidden>
+        <section id="uiPanel" class="dv-panel" role="dialog" aria-modal="true" aria-labelledby="uiTitle"></section>
+    </div>
+    <script src="pixel-glyphs.js"></script>
+    <script src="tecnicos.js"></script>
+    <script src="interface.js"></script>
     <script src="ambiente.js"></script>
     <script src="iluminacao.js"></script>
     <script src="regioes.js"></script>
@@ -83,6 +108,9 @@
     <script src="sons.js"></script>
     <script src="loja_cenario.js"></script>
     <script src="polimento.js"></script>
+    <script src="avancado.js"></script>
+    <script src="reflexos.js"></script>
+    <script src="companheiros.js"></script>
     <script src="game.js"></script>
 </body>
 </html>

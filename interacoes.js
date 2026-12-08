@@ -113,17 +113,24 @@ const interacoes = (() => {
         }
         const h = 88 + linhas.length * 23;
         const x = (W - w) / 2, y = Math.max(8, (H - h) / 2);
-        ctx.fillStyle = '#2c1b12'; ctx.fillRect(x+5,y+5,w,h);
-        ctx.fillStyle = '#69432c'; ctx.fillRect(x,y,w,h);
-        ctx.fillStyle = '#dba566'; ctx.fillRect(x+3,y+3,w-6,h-6);
-        ctx.fillStyle = '#fff0cb'; ctx.fillRect(x+8,y+8,w-16,h-16);
+        ctx.fillStyle = '#302018'; ctx.fillRect(x+5,y+5,w,h);
+        ctx.fillStyle = '#302018'; ctx.fillRect(x,y,w,h);
+        ctx.fillStyle = '#b87540'; ctx.fillRect(x+3,y+3,w-6,h-6);
+        ctx.fillStyle = '#e4a75e'; ctx.fillRect(x+5,y+5,w-10,h-10);
+        ctx.fillStyle = '#81502f'; ctx.fillRect(x+8,y+8,w-16,h-16);
+        ctx.fillStyle = '#f9e6b4'; ctx.fillRect(x+11,y+11,w-22,h-22);
         ctx.fillStyle = '#563723'; ctx.font = 'bold 20px monospace';
         ctx.fillText(leitura.titulo,x+margem,y+32,w-margem*2);
         ctx.font = '16px monospace';
         linhas.forEach((linha,i)=>ctx.fillText(linha,x+margem,y+58+i*23));
         ctx.font = 'bold 13px monospace'; ctx.textAlign = 'right';
-        ctx.fillText('E / ESC · Fechar',x+w-margem,y+h-16);
+        ctx.fillText(`${tecnicos.hint('e')} / ESC · Fechar`,x+w-margem,y+h-16);
         ctx.restore();
     }
-    return { acao, executar, atualizar, pose, bloqueado, fechar, limpar, desenharPlaca };
+    // Ao salvar sentado, restaura o jogador em pé na frente do banco.
+    function posicaoSegura(p, valid) {
+        if (!descanso) return { x:p.x, y:p.y };
+        return valid(descanso.retorno.x, descanso.retorno.y) ? {...descanso.retorno} : {...descanso.origem};
+    }
+    return { acao, executar, atualizar, pose, bloqueado, fechar, limpar, desenharPlaca, posicaoSegura };
 })();

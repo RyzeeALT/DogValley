@@ -290,5 +290,5 @@ const vegetacao = (() => {
         cacheColisoes.set(originais, novas);
         return novas;
     }
-    return { fundo, atores, colisoes, pontos };
+    return { fundo, atores, colisoes, pontos, reflexos: id=>dados[id].map(a=>({img:a.img,x:a.cx,y:a.base,w:a.w,h:a.h,alpha:.19})) };
 })();

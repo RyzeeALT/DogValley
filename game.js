@@ -10,6 +10,12 @@ g.imageSmoothingEnabled = false;
 const W = 1448;
 const H = 1086;
 let telaCSS = { largura: 0, altura: 0 };
+let qualidade = "balanced";
+
+let lastAutosave = 0;
+let tutorialWalk = 0;
+let tutorialRun = 0;
+let ultimoQuadro = null;
 
 function ajustarTela() {
     const rect = C.getBoundingClientRect();
@@ -17,7 +23,8 @@ function ajustarTela() {
     if (rect.width === telaCSS.largura && rect.height === telaCSS.altura) return false;
     telaCSS = { largura: rect.width, altura: rect.height };
     // Limita o custo de renderização em monitores muito largos.
-    const escala = Math.min(1086 / rect.height, 3000 / rect.width);
+    const alturaInterna = { low: 540, balanced: 900, high: 1086 }[qualidade];
+    const escala = Math.min(alturaInterna / rect.height, (alturaInterna * 2.8) / rect.width);
     C.width = Math.ceil(rect.width * escala);
     C.height = Math.ceil(rect.height * escala);
     g.imageSmoothingEnabled = false;
@@ -44,26 +51,23 @@ const runningPlayer = Array.from({ length: 4 }, (_, r) => Array.from({ length: 4
 const dogs = Array.from({ length: 2 }, (_, t) => Array.from({ length: 4 }, (_, r) => Array.from({ length: 4 }, (_, c) => load(`dog_${r}_${c + t * 4}`))));
 const coins = Array.from({ length: 4 }, (_, c) => load(`coin_0_${c}`));
 
-// Carregamento do progresso. Preserva moedas da versão anterior, sem bônus de clique.
-const SAVE_KEY = 'dogvalley-v08';
-let saved = {};
-try {
-    saved = JSON.parse(localStorage.getItem(SAVE_KEY)
-        || localStorage.getItem('dogvalley-v1') || '{}') || {};
-} catch {}
-let balance = Math.max(0, Math.floor(Number(saved.balance) || 0));
-let treats = Math.max(0, Math.floor(Number(saved.treats) || 0));
-let kit = saved.kit === true;
-let completed = Math.max(0, Math.floor(Number(saved.completed) || 0));
-treinamento.carregar(saved.training);
-
+// O progresso é carregado apenas quando um slot é escolhido.
+let balance = 0;
+let treats = 0;
+let kit = false;
+let ball = false;
+let completed = 0;
+let autoTreat = true;
+let fetchState = null;
 // Personagem e cachorros. Os dois últimos ficam fora dos cercados para facilitar o contato.
 const p = { x: 724, y: 805, dir: 0, walk: false, run: false, walkTime: 0 };
 const pets = [
     { x: 435, y: 757, t: 0, dir: 1, name: 'Biscoito' },
     { x: 1000, y: 750, t: 1, dir: 2, name: 'Luna' },
     { x: 245, y: 745, t: 0, dir: 0, name: 'Toby' },
-    { x: 1220, y: 735, t: 1, dir: 0, name: 'Nina' }
+    { x: 1220, y: 735, t: 1, dir: 0, name: 'Nina' },
+    { x: 560, y: 905, t: 0, dir: 1, name: 'Mel' },
+    { x: 1120, y: 900, t: 1, dir: 2, name: 'Rex' }
 ];
 
 // Brinquedos perdidos em pontos acessíveis da vila.
@@ -75,12 +79,6 @@ const toySpots = [
 ];
 const toyImage = load('toy');
 let mission = null;
-if (saved.mission && Number.isInteger(saved.mission.dog) && pets[saved.mission.dog]
-    && Number.isInteger(saved.mission.spot) && toySpots[saved.mission.spot]
-    && ['search', 'return'].includes(saved.mission.stage)) {
-    mission = saved.mission;
-}
-
 // Estado do jogo
 let keys = new Set();
 let effects = [];
@@ -90,12 +88,126 @@ let transicao = null;
 const DURACAO_FADE = 260;
 
 // As colisões de cada região ficam em regioes.js.
+function caoAtivo(){const i=companheiros.ativo();return i===null?null:pets[i];}
+function caesDaRegiao(){
+    const ativo=caoAtivo();
+    const presentes=naVila()?pets.filter(d=>d!==ativo):[treinamento.cao];
+    if(ativo && treinamento.participante()===null)presentes.push(ativo);
+    return presentes;
+}
+// O companheiro não bloqueia o jogador: evita aprisionar os dois em pontes e portas.
+function livreCompanheiro(x,y){
+    return x>26 && x<W-26 && y>25 && y<H-15 && !regiao().agua(x,y)
+        && !(naVila() && lojaCenario.colide(x,y))
+        && !caesDaRegiao().some(d=>d!==caoAtivo() && Math.hypot(x-d.x,y-d.y)<42)
+        && !vegetacao.colisoes(regiaoAtual,regiao().colisoes).some(([a,b,w,h])=>x>a-12&&x<a+w+12&&y>b-10&&y<b+h+8);
+}
+function reposicionarCompanheiro(){const d=caoAtivo();if(d)companheiros.posicionar(d,p,livreCompanheiro);}
+function dogAction(i,acao){
+    if(!Number.isInteger(i)||!pets[i])return 'Escolha um cachorro.';
+    const d=pets[i], f=companheiros.ficha(i), ativo=companheiros.ativo();
+    const perto=(naVila()||ativo===i)&&distance(d)<130;
+    if(treinamento.ativo())return 'Termine o treinamento primeiro.';
+    if(acao==='seguir'||acao==='dispensar'){
+        if(!f.adotado)return 'Adote o cachorro primeiro.';
+        if(acao==='seguir'&&ativo!==i&&!perto)return 'Encontre esse amigo na Vila Central para levá-lo junto.';
+        if(acao==='dispensar'&&ativo!==i)return 'Este cachorro já está na vila.';
+        if((ativo!==null&&ativo!==i)||acao==='dispensar'){
+            const anterior=pets[ativo];if(anterior){Object.assign(anterior,origensCaes[ativo]);vida.limpar([anterior]);}
+        }
+        companheiros.selecionar(acao==='seguir'?i:null);reposicionarCompanheiro();save();
+        return acao==='seguir'?`${d.name} está acompanhando você!`:`${d.name} voltou para a vila.`;
+    }
+    if(!perto)return 'Aproxime-se deste cachorro primeiro.';
+    if(acao==='adotar'){
+        if(mission?.dog===i)return 'Devolva o brinquedo antes de adotar.';
+        if(!companheiros.adotar(i))return 'São necessários 50 pontos de amizade.';
+        if(ativo===null){companheiros.selecionar(i);reposicionarCompanheiro();}
+        tecnicos.notify('Novo amigo!',`${d.name} foi adotado.`);avancado.record('adoption',d.name);save();return `${d.name} agora faz parte da sua aventura!`;
+    }
+    if(acao==='buscar'){
+        if(!f.adotado)return 'Adote o cachorro primeiro.';
+        if(ativo!==i)return 'Leve esse companheiro junto para brincar.';
+        if(!ball)return 'Compre a bolinha no Pet Shop primeiro.';
+        if(fetchState)return 'Seu companheiro já está brincando.';
+        if(!iniciarBuscaBolinha(i))return 'Não há espaço livre para jogar a bolinha agora.';
+        avancado.record('care',d.name+' · Buscar bolinha');save();return `${d.name} saiu correndo atrás da bolinha!`;
+    }
+    if(acao==='comer'&&treats<=0)return 'Compre petiscos no Pet Shop.';
+    if(!companheiros.cuidar(i,acao))return 'Aguarde um pouco ou verifique as necessidades.';
+    if(acao==='comer')treats--;
+    d.happy=clock;avancado.record('care',d.name+' · '+({carinho:'Carinho',comer:'Petisco',brincar:'Brincadeira',limpar:'Higiene'}[acao]||acao));save();
+    return ({carinho:'Carinho recebido! +10 amizade.',comer:'Petisco dado! +35 saciedade.',brincar:'Brincadeira! +20 felicidade.',limpar:'Higiene recuperada! +30.'})[acao];
+}
+
+function alvoBolinha() {
+    const frente = [[0, 1], [1, 0], [-1, 0], [0, -1]][p.dir] || [0, 1];
+    const lateral = [frente[1], -frente[0]];
+    for (const dist of [150, 128, 176, 104]) {
+        for (const side of [0, 42, -42, 70, -70]) {
+            const x = p.x + frente[0] * dist + lateral[0] * side;
+            const y = p.y + frente[1] * dist + lateral[1] * side;
+            if (valid(x, y) && livreCompanheiro(x, y)) return { x, y };
+        }
+    }
+    return null;
+}
+function moverCaoPara(cao, alvo, dt, velocidade = 290) {
+    const dx = alvo.x - cao.x, dy = alvo.y - cao.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 5) { cao.walk = false; return true; }
+    const n = Math.min(d, velocidade * dt);
+    const nx = cao.x + dx / d * n, ny = cao.y + dy / d * n;
+    if (livreCompanheiro(nx, ny) || Math.hypot(nx - alvo.x, ny - alvo.y) < 18) {
+        cao.x = nx; cao.y = ny;
+    }
+    cao.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 2) : (dy > 0 ? 0 : 3);
+    cao.walk = true;
+    return d - n < 5;
+}
+function iniciarBuscaBolinha(i) {
+    const alvo = alvoBolinha();
+    if (!alvo) return false;
+    fetchState = { dog: i, phase: 'go', target: alvo, until: 0 };
+    keys.delete('Shift');
+    return true;
+}
+function atualizarBuscaBolinha(dt, t) {
+    if (!fetchState) return false;
+    const cao = pets[fetchState.dog];
+    if (!cao) { fetchState = null; return false; }
+    if (fetchState.phase === 'go') {
+        if (moverCaoPara(cao, fetchState.target, dt, 320)) {
+            fetchState.phase = 'return';
+            cao.happy = t;
+        }
+        return true;
+    }
+    if (fetchState.phase === 'return') {
+        const volta = { x: p.x + (p.dir === 1 ? -52 : p.dir === 2 ? 52 : 0), y: p.y + (p.dir === 0 ? -34 : p.dir === 3 ? 36 : 8) };
+        if (moverCaoPara(cao, volta, dt, 340)) {
+            fetchState.phase = 'cooldown';
+            fetchState.until = t + 800;
+            cao.walk = false;
+            companheiros.premiar(fetchState.dog, { felicidade: 12, amizade: 4, xp: 8, energia: -6 });
+            tecnicos.notify('Brincadeira concluída', `${cao.name} adorou buscar a bolinha.`);
+            $('status').textContent = `${cao.name} trouxe a bolinha de volta!`;
+            save();
+        }
+        return true;
+    }
+    if (fetchState.phase === 'cooldown' && t >= fetchState.until) {
+        fetchState = null;
+    }
+    return true;
+}
+
 
 
 // Cachorros ocupam espaço no chão, inclusive durante a animação de carinho.
 // A caixa acompanha a posição de cada cachorro, não o salto visual.
 function collidesWithDog(x, y) {
-    const cachorros = naVila() ? pets : [treinamento.cao];
+    const cachorros = caesDaRegiao().filter(d=>d!==caoAtivo());
     return cachorros.some(dog => {
         const halfWidth = dog.dir === 1 || dog.dir === 2 ? 32 : 26;
         const top = dog.y - 35;
@@ -134,10 +246,18 @@ function dentroDaLoja() {
 }
 
 // Salva o progresso e atualiza o diário de aventura.
+function snapshot() {
+    return { balance, treats, kit, ball, completed, mission, autoTreat,
+        training: treinamento.dados(), companions:companheiros.snapshot(), region: regiaoAtual,
+        position: { ...interacoes.posicaoSegura(p, valid), dir: p.dir }, world: clima.dados(), technical: tecnicos.snapshot(), advanced: avancado.snapshot() };
+}
+
 function save() {
-    try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify({ balance, treats, kit, completed, mission, training: treinamento.dados() }));
-    } catch {} // O jogo continua sem armazenamento local.
+    if (interfaceDV.active()) {
+        tecnicos.rollover();
+        tecnicos.evaluate(snapshot());
+        interfaceDV.save(snapshot());
+    }
     $('balance').textContent = balance;
     updateJournal();
     if (!$('shop').hidden) updateShop();
@@ -148,22 +268,24 @@ function updateJournal() {
         $('questTitle').textContent = 'Um novo amigo';
         $('questText').textContent = completed
             ? `Missões concluídas: ${completed}. Ajude outro cachorro!`
-            : 'Aproxime-se de um cachorro e pressione E.';
+            : `Aproxime-se de um cachorro e pressione ${tecnicos.hint('e')}.`;
         return;
     }
     const dog = pets[mission.dog];
     $('questTitle').textContent = `O brinquedo de ${dog.name}`;
     $('questText').textContent = mission.stage === 'search'
         ? `Encontre a bolinha ${toySpots[mission.spot].hint}.`
-        : `Volte até ${dog.name} e pressione E para entregar.`;
+        : `Volte até ${dog.name} e pressione ${tecnicos.hint('e')} para entregar.`;
 }
 
 // Loja física. Produtos comprados têm efeitos na recompensa de missões.
 const products = [
     { id: 'treat', name: 'Petisco', image: 'treat', price: 5,
-        description: 'Consumido na próxima entrega. Dá +8 moedas na recompensa.' },
+        description: 'Alimenta seu cachorro (+35 saciedade) ou dá +8 moedas na próxima entrega.' },
     { id: 'kit', name: 'Kit de brinquedos', image: 'toy', price: 25,
-        description: 'Melhoria permanente. Receba +5 moedas em todas as entregas.' }
+        description: 'Melhoria permanente. Receba +5 moedas em todas as entregas.' },
+    { id: 'ball', name: 'Bolinha', image: 'toy', price: 35,
+        description: 'Item permanente. Libera a brincadeira de buscar bolinha com o companheiro ativo.' }
 ];
 
 function nearCounter() {
@@ -172,10 +294,10 @@ function nearCounter() {
 
 function updateShop() {
     $('shopBalance').textContent = balance;
-    $('inventory').textContent = `${treats} petisco(s) · ${kit ? 'Kit adquirido' : 'Sem kit'}`;
+    $('inventory').textContent = `${treats} petisco(s) · ${kit ? 'Kit adquirido' : 'Sem kit'} · ${ball ? 'Bolinha adquirida' : 'Sem bolinha'}`;
     for (const product of products) {
         const button = $('buy-' + product.id);
-        const owned = product.id === 'kit' && kit;
+        const owned = (product.id === 'kit' && kit) || (product.id === 'ball' && ball);
         button.disabled = owned || balance < product.price;
         button.textContent = owned ? 'Adquirido' : balance < product.price ? 'Sem moedas' : 'Comprar';
     }
@@ -183,11 +305,15 @@ function updateShop() {
 
 function buy(product) {
     if (!nearCounter() || $('shop').hidden || balance < product.price
-        || (product.id === 'kit' && kit)) return;
+        || (product.id === 'kit' && kit) || (product.id === 'ball' && ball)) return;
     balance -= product.price;
     if (product.id === 'treat') treats++;
-    else kit = true;
+    else if (product.id === 'kit') kit = true;
+    else ball = true;
     $('shopMessage').textContent = `${product.name} adicionado à mochila!`;
+    tecnicos.record('purchase');
+    avancado.record('purchase', product.name, -product.price);
+    tecnicos.notify('Compra realizada', product.name+' adicionado à mochila.');
     save();
 }
 
@@ -222,21 +348,6 @@ function closeShop() {
 }
 
 $('close').onclick = closeShop;
-$('leave').onclick = closeShop;
-$('reset').onclick = () => {
-    if (!confirm('Reiniciar todo o progresso das aventuras?')) return;
-    balance = 0;
-    treats = 0;
-    kit = false;
-    completed = 0;
-    treinamento.carregar();
-    transicao = null;
-    interacoes.limpar(p, valid);
-    keys.clear();
-    mission = null;
-    save();
-    $('status').textContent = 'Uma nova aventura começou!';
-};
 
 // Interações por proximidade: não há mais cliques nos cachorros.
 const promptAnchors = {
@@ -273,7 +384,8 @@ function positionWorldPrompt(action) {
         anchorY = dog.y - 88;
     }
 
-    prompt.textContent = action.label + ' [E]';
+    const texto = action.label + ' [' + tecnicos.hint('e') + ']';
+    if (prompt.textContent !== texto) prompt.textContent = texto;
     prompt.hidden = false;
 
     const rect = C.getBoundingClientRect();
@@ -299,7 +411,8 @@ function contextualAction() {
     if (interacoes.bloqueado()) return objeto;
     if (!naVila()) {
         if (treinamento.ativo()) return treinamento.acao(p);
-        return objeto || treinamento.acao(p);
+        const i=companheiros.ativo();
+        return objeto || treinamento.acao(p) || (i!==null&&distance(pets[i])<105?{type:'dogCare',dog:i,anchor:pets[i],label:'Cuidar de '+pets[i].name}:null);
     }
     if (objeto) return objeto;
     if (nearCounter()) return { type: 'shop', label: 'Abrir Pet Shop' };
@@ -311,16 +424,17 @@ function contextualAction() {
         if (mission.stage === 'return' && distance(dog) < 92) {
             return { type: 'deliver', label: `Entregar a ${dog.name}` };
         }
-        return null;
+        const i=companheiros.ativo();
+        return i!==null&&distance(pets[i])<105?{type:'dogCare',dog:i,anchor:pets[i],label:'Cuidar de '+pets[i].name}:null;
     }
     const nearby = pets.map((dog, index) => ({ index, distance: distance(dog) }))
         .filter(entry => entry.distance < 92)
         .sort((a, b) => a.distance - b.distance)[0];
-    return nearby ? { type: 'start', dog: nearby.index, label: `Ajudar ${pets[nearby.index].name}` } : null;
+    return nearby ? { type: companheiros.perfil(nearby.index).adotado?'dogCare':'start', dog: nearby.index, anchor:pets[nearby.index], label: `Conversar com ${pets[nearby.index].name}` } : null;
 }
 
 function interact() {
-    if (!$('shop').hidden || transicao) return;
+    if (interfaceDV.blocked() || !$('shop').hidden || transicao || avancado.locked() || avancado.photo) return;
     const action = contextualAction();
     if (!action) return;
     switch (action.type) {
@@ -330,30 +444,62 @@ function interact() {
         case 'closeSign':
             keys.clear();
             $('status').textContent = interacoes.executar(action, p, clock, valid);
+            if (action.type === 'sign') {
+                tecnicos.record('sign', regiaoAtual + ':' + action.anchor.titulo);
+                avancado.record('sign', action.anchor.titulo);
+                save();
+            }
             return;
         case 'training': {
+            const i=companheiros.ativo();
+            if(!treinamento.ativo()){
+                if(i!==null&&companheiros.perfil(i).energia<8){$('status').textContent='Seu amigo precisa descansar antes de treinar.';return;}
+                treinamento.escolher(i===null?null:{...companheiros.ficha(i),tipo:pets[i].t});
+            }
             const mensagem = treinamento.comando(clock, p);
             if (mensagem) $('status').textContent = mensagem;
             return;
         }
         case 'shop':
-            openShop();
+            interfaceDV.talk({ name: 'Lojista', portrait: 'assets/loja/lojista_0_0.png',
+                text: 'Bem-vindo ao Pet Shop! Temos algumas coisas úteis para seus amigos. O que você procura?',
+                choices: [{ label: 'Ver produtos', action: openShop },
+                    { label: 'Até mais!' }] });
             return;
         case 'start':
-            mission = { dog: action.dog, spot: (action.dog + completed) % toySpots.length, stage: 'search' };
-            $('status').textContent = 'Encontre o brinquedo perdido!';
-            break;
+        case 'dogCare': {
+            const i=action.dog,dog=pets[i],f=companheiros.ficha(i);
+            const choices=[];
+            if(!mission&&naVila())choices.push({label:'Procurar brinquedo',action:()=>{
+                mission={dog:i,spot:(i+completed)%toySpots.length,stage:'search'};
+                $('status').textContent='Encontre o brinquedo perdido!';save();
+            }});
+            if(f.carinho<=0)choices.push({label:'Fazer carinho',action:()=>{$('status').textContent=dogAction(i,'carinho');}});
+            if(!f.adotado&&f.amizade>=companheiros.limite&&mission?.dog!==i)choices.push({label:'Adotar '+dog.name,action:()=>{$('status').textContent=dogAction(i,'adotar');}});
+            if(f.adotado)choices.push({label:'Cuidados e companhia',action:()=>interfaceDV.dogsMenu('game',i)});
+            choices.push({label:'Até mais!'});
+            interfaceDV.talk({name:dog.name,portrait:`assets/dog_0_${dog.t*4}.png`,text:`${f.raca} · ${f.personalidade} · Amizade ${Math.floor(f.amizade)}/100. ${f.adotado?'Seu amigo está feliz em ver você.':'Ajude e faça carinho para conquistar sua confiança (50 para adotar).'}`,choices});
+            return;
+        }
         case 'pick':
+            avancado.animate('pick', {...toySpots[mission.spot]}, clock);
+            keys.clear();
             mission.stage = 'return';
             $('status').textContent = 'Brinquedo encontrado! Volte ao cachorro.';
             break;
         case 'deliver': {
             const dog = pets[mission.dog];
-            const bonus = treats > 0 ? 8 : 0;
+            const bonus = treats > 0 && autoTreat ? 8 : 0;
             const reward = 12 + (kit ? 5 : 0) + bonus;
             if (bonus) treats--;
             balance += reward;
             completed++;
+            companheiros.amizade(mission.dog,25);
+            tecnicos.record('delivery');
+            avancado.record('delivery', `Brinquedo de ${dog.name}`, reward);
+            avancado.animate('deliver', {...dog}, clock);
+            keys.clear();
+            tecnicos.notify('Missão concluída', `+${reward} moedas · +25 amizade`);
             dog.happy = clock;
             effects.push({ x: dog.x, y: dog.y - 65, start: clock, value: reward });
             $('status').textContent = `Missão concluída! +${reward} moedas.`;
@@ -372,8 +518,15 @@ save();
 const movement = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd'];
 
 addEventListener('keydown', e => {
-    let k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const k = tecnicos.resolve(e.key);
     sons.iniciar();
+    if (interfaceDV.key(e)) return;
+    if ($('shop').hidden && !interacoes.bloqueado() && !transicao && !treinamento.ativo() && avancado.key(e)) { e.preventDefault(); return; }
+    if (avancado.photo && ['i','j','c','e','Escape'].includes(k)) { e.preventDefault();return; }
+    if (!e.repeat && k === 'i' && $('shop').hidden && !interacoes.bloqueado() && !transicao) { e.preventDefault(); interfaceDV.inventory(); return; }
+    if (!e.repeat && k === 'c' && $('shop').hidden && !interacoes.bloqueado() && !transicao && !treinamento.ativo()) { e.preventDefault(); interfaceDV.dogsMenu(); return; }
+    if (!e.repeat && k === 'j' && $('shop').hidden && !interacoes.bloqueado() && !transicao) { e.preventDefault(); interfaceDV.journal(); return; }
+    if (k === 'e' || k === 'Shift') e.preventDefault();
     if (!e.repeat && k === 'm') { sons.alternar(); return; }
     if ($('shop').hidden && !e.repeat && k === 't') { clima.avancar(); return; }
     if ($('shop').hidden && !e.repeat && k === 'r') { clima.alternarChuva(); return; }
@@ -385,19 +538,23 @@ addEventListener('keydown', e => {
         }
     }
     if (k === 'Shift' && $('shop').hidden && !interacoes.bloqueado()) keys.add('Shift');
-    if (k === 'Escape') {
+    if (k === 'Escape' && !e.repeat) {
+        e.preventDefault();
         if (interacoes.fechar(p, clock, valid)) { keys.clear(); return; }
-        closeShop();
+        if (!$('shop').hidden) { closeShop(); return; }
         if (treinamento.ativo()) {
-            treinamento.cancelar();
+            treinamento.cancelar();reposicionarCompanheiro();
             $('status').textContent = 'Treino cancelado.';
+            return;
         }
+        if (!transicao) interfaceDV.pause();
+        return;
     }
     if (k === 'e' && !e.repeat) interact();
 });
 
 addEventListener('keyup', e => {
-    keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+    keys.delete(tecnicos.resolve(e.key));
 });
 
 addEventListener('blur', () => keys.clear());
@@ -406,7 +563,7 @@ addEventListener('pointerdown', () => sons.iniciar());
 document.querySelectorAll('[data-key]').forEach(b => {
     b.onpointerdown = e => {
         b.setPointerCapture(e.pointerId);
-        if ($('shop').hidden && !interacoes.bloqueado()) keys.add(b.dataset.key);
+        if (!interfaceDV.blocked() && $('shop').hidden && !interacoes.bloqueado()) keys.add(b.dataset.key);
     };
     b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => {
         keys.delete(b.dataset.key);
@@ -448,7 +605,9 @@ function atualizarTransicao(t) {
     if (!transicao.trocou && elapsed >= DURACAO_FADE) {
         treinamento.cancelar();
         regiaoAtual = transicao.saida.destino;
+        $('regionLabel').textContent = regiao().nome + ' · Aventura';
         p.y = transicao.saida.chegadaY;
+        reposicionarCompanheiro();
         p.walkTime = 0;
         effects = [];
         ambiente.limpar(); clima.limpar();
@@ -456,7 +615,12 @@ function atualizarTransicao(t) {
         $('status').textContent = naVila() ? 'Vila Central · Bem-vindo de volta!' : 'Campo do Sul · Explore o parque!';
         camera.acompanhar(p, W, H, 0, true);
     }
-    if (elapsed >= DURACAO_FADE * 2) transicao = null;
+    if (elapsed >= DURACAO_FADE * 2) {
+        transicao = null;
+        if (!naVila()) tecnicos.record('south');
+        avancado.record('region', regiao().nome);
+        save();
+    }
     return true;
 }
 
@@ -468,11 +632,19 @@ function desenharTransicao(t) {
 }
 
 // Loop principal: movimento, animações e efeitos.
-function frame(t) {
+function frame(realTime) {
+    requestAnimationFrame(frame);
+    if (interfaceDV.blocked() || document.hidden) { last = null; ultimoQuadro = null; return; }
+    const intervalo = qualidade === 'low' ? 1000 / 30 : 1000 / 60;
+    if (ultimoQuadro !== null && realTime - ultimoQuadro < intervalo - 1.5) return;
+    ultimoQuadro = realTime;
     ajustarTela();
-    const dt = last === null ? 0 : Math.min((t - last) / 1000, 0.05);
-    last = t;
-    clock = t;
+    const elapsed = last === null ? 0 : (realTime-last)/1000;
+    const dt = Math.min(elapsed,0.05);
+    last = realTime;
+    clock += dt * 1000;
+    const t = clock;
+    if (t - lastAutosave >= 15000 && !transicao) { save(); lastAutosave = t; }
     clima.atualizar(dt);
     polimento.atualizar(dt, clima.intensidade());
     atualizarTransicao(t);
@@ -483,7 +655,7 @@ function frame(t) {
     let dx = +(keys.has('d') || keys.has('ArrowRight')) - +(keys.has('a') || keys.has('ArrowLeft'));
     let dy = +(keys.has('s') || keys.has('ArrowDown')) - +(keys.has('w') || keys.has('ArrowUp'));
     // Movimento cardinal: a última tecla pressionada define a direção.
-    if (!$('shop').hidden || interacoes.bloqueado() || transicao) {
+    if (!$('shop').hidden || interacoes.bloqueado() || transicao || avancado.locked()) {
         dx = 0;
         dy = 0;
     }
@@ -502,8 +674,8 @@ function frame(t) {
         const vx = dx * speed * dt / passos;
         const vy = dy * speed * dt / passos;
         for (let i = 0; i < passos; i++) {
-            if (valid(p.x + vx, p.y)) p.x += vx;
-            if (valid(p.x, p.y + vy)) p.y += vy;
+            if (vx && valid(p.x + vx, p.y)) p.x += vx;
+            if (vy && valid(p.x, p.y + vy)) p.y += vy;
         }
     }
     interacoes.atualizar(p, t);
@@ -511,24 +683,45 @@ function frame(t) {
     const estavaCorrendo = p.run;
     p.walk = !mudouRegiao && !interacoes.bloqueado() && (dx || dy) !== 0 && (p.x !== oldX || p.y !== oldY);
     p.run = Boolean(p.walk && correndo);
+    avancado.tick(dt,p.walk?Math.hypot(p.x-oldX,p.y-oldY):0,p.run,t,elapsed);
+    if (p.walk) {
+        const deslocamento = Math.hypot(p.x-oldX,p.y-oldY);
+        tutorialWalk += deslocamento;
+        if (p.run) tutorialRun += deslocamento;
+        let changed = false;
+        if (tutorialWalk >= 35) { changed = tecnicos.record('walk'); tutorialWalk = -Infinity; }
+        if (tutorialRun >= 35) { changed = tecnicos.record('run') || changed; tutorialRun = -Infinity; }
+        if (changed) save();
+    }
     p.walkTime = p.walk ? (estavaCorrendo === p.run ? p.walkTime + dt * 1000 : 0) : 0;
     camera.acompanhar(p, W, H, dt, mudouRegiao || dt === 0);
 
     if (!naVila()) {
+        if(!treinamento.ativo()){const i=companheiros.ativo();treinamento.escolher(i===null?null:{...companheiros.ficha(i),tipo:pets[i].t});}
+        const estavaTreinando=treinamento.ativo();
         const resultado = treinamento.atualizar(t, p);
+        if(estavaTreinando&&!treinamento.ativo())reposicionarCompanheiro();
         if (resultado) {
             $('status').textContent = resultado.mensagem;
             if (resultado.moedas !== undefined) {
                 balance += resultado.moedas;
+                if(resultado.dog!==null&&resultado.dog!==undefined)companheiros.treino(resultado.dog,resultado.xp);
+                tecnicos.record('training');
+                avancado.record('training',resultado.mensagem,resultado.moedas);
+                tecnicos.notify('Treinamento concluído', resultado.mensagem);
                 if (resultado.moedas > 0) effects.push({ x: treinamento.cao.x, y: treinamento.cao.y - 65, start: t, value: resultado.moedas });
                 save();
             }
         }
     }
 
-    const cachorrosVisiveis = naVila() ? pets : [treinamento.cao];
-    vida.atualizar(cachorrosVisiveis, p, t, dt, podePassear, treinamento.ativo() ? treinamento.cao : null, clima.intensidade());
-    const poses = new Map(cachorrosVisiveis.map(d => [d, vida.pose(d, t, dogs, d === treinamento.cao && treinamento.ativo())]));
+    const cachorrosVisiveis = caesDaRegiao();
+    const parceiro=caoAtivo();
+    companheiros.tick(dt,p,clima.intensidade(),!!interacoes.pose(t)?.sentado,dentroDaLoja());
+    const brincando = parceiro && !treinamento.ativo() && !transicao && fetchState?.dog === companheiros.ativo() ? atualizarBuscaBolinha(dt, t) : false;
+    if(parceiro && !treinamento.ativo() && !transicao && !brincando)companheiros.seguir(parceiro,p,dt,livreCompanheiro,!!interacoes.pose(t)?.sentado);
+    vida.atualizar(cachorrosVisiveis.filter(d=>d!==parceiro), p, t, dt, (d,x,y)=>podePassear(d,x,y,cachorrosVisiveis), treinamento.ativo() ? treinamento.cao : null, clima.intensidade());
+    const poses = new Map(cachorrosVisiveis.map(d => [d, d===parceiro?companheiros.pose(d,t,dogs):vida.pose(d, t, dogs, d === treinamento.cao && treinamento.ativo())]));
     sons.atualizar(p, regiaoAtual, regiao().ambiente.estrada, t, clima.intensidade(), clima.noite(), dentroDaLoja());
 
     if (polimento.consumirTrovao()) sons.trovao(dentroDaLoja());
@@ -545,8 +738,15 @@ function frame(t) {
     }
 
     vegetacao.fundo(g, regiaoAtual);
-    aguaAnimada.desenhar(g, t, regiaoAtual, W, H, clima.noite(), clima.intensidade(), polimento.brilhoRaio());
+    aguaAnimada.desenhar(g, t, regiaoAtual, W, H, clima.noite(), clima.intensidade(), (interfaceDV.settings.flashes ? polimento.brilhoRaio() : 0));
     polimento.pocas(g, regiaoAtual, t, clima.intensidade(), clima.noite());
+    const playerIndex = p.walk ? Math.floor(p.walkTime / (p.run ? 85 : 145)) % 4 : [0,0,0,2][p.dir];
+    const playerImage = p.run && runningPlayer[p.dir][playerIndex].naturalWidth ? runningPlayer[p.dir][playerIndex] : player[p.dir][playerIndex];
+    const poseBanco = interacoes.pose(t);
+    reflexos.desenhar(g,regiaoAtual,t,[...vegetacao.reflexos(regiaoAtual),
+        ...cachorrosVisiveis.map(d=>({img:poses.get(d).img,x:d.x,y:d.y,w:76,h:poses.get(d).altura})),
+        {img:poseBanco?.sentado?poseBanco.sprite:playerImage,x:p.x,y:p.y,w:72,h:poseBanco?.altura||90}],polimento.umidade(),qualidade);
+    reflexos.nuvens(g,t,clima.noite(),clima.intensidade(),qualidade);
     const sol = clima.sol();
     for (const arvore of vegetacao.pontos(regiaoAtual)) {
         iluminacao.projetada(g, arvore.x, arvore.y, arvore.w*.55, arvore.h, sol, clima.noite(), clima.intensidade());
@@ -563,6 +763,14 @@ function frame(t) {
         draw(toyImage, spot.x, spot.y - 3, 34, 34);
         g.fillStyle = '#fff0a1';
         g.fillRect(spot.x - 2, spot.y - 45 - Math.round(Math.sin(t / 200) * 3), 4, 8);
+    }
+
+    if (fetchState && pets[fetchState.dog]) {
+        const alvo = fetchState.target;
+        if (fetchState.phase === 'go' && alvo) {
+            iluminacao.sombra(g, alvo.x, alvo.y, 20);
+            draw(toyImage, alvo.x, alvo.y - 1, 28, 28);
+        }
     }
 
     // Sombras de contato no chão, antes dos sprites.
@@ -585,6 +793,9 @@ function frame(t) {
                 const pose = poses.get(d);
                 const tremor = pose.sacudindo ? Math.round(Math.sin(t/23)*3) : 0;
                 draw(pose.img, d.x+tremor, d.y - pose.salto, 76, pose.altura);
+                if (fetchState && fetchState.dog === pets.indexOf(d) && fetchState.phase === 'return') {
+                    draw(toyImage, d.x + (d.dir === 1 ? 10 : d.dir === 2 ? -10 : 0) + tremor, d.y - pose.salto - 20, 24, 24);
+                }
                 if (pose.molhado > .25) {
                     g.save();g.globalAlpha = pose.molhado*.52;
                     g.fillStyle='#b8dbe7';
@@ -597,6 +808,7 @@ function frame(t) {
         {
             y: p.y,
             render: () => {
+                if (avancado.playerPose(g,playerImage,p,t,draw,toyImage)) return;
                 if (poseDescanso) {
                     const sprite = poseDescanso.sentado && poseDescanso.sprite.naturalWidth ? poseDescanso.sprite : player[0][0];
                     draw(sprite, p.x, p.y, 72, poseDescanso.altura);
@@ -612,27 +824,18 @@ function frame(t) {
     actors.sort((a, b) => a.y - b.y).forEach(a => a.render());
 
     ambiente.frente(g, t, dt);
-    iluminacao.aplicar(g, t, W, H, regiao().ambiente.lampadas, clima.noite(), clima.intensidade(), naVila() ? lojaCenario.lampadas : null, polimento.brilhoRaio(), naVila() ? lojaCenario.janelas : []);
+    iluminacao.aplicar(g, t, W, H, regiao().ambiente.lampadas, clima.noite(), clima.intensidade(), naVila() ? lojaCenario.lampadas : null, (interfaceDV.settings.flashes ? polimento.brilhoRaio() : 0), naVila() ? lojaCenario.janelas : []);
     polimento.insetos(g, regiaoAtual, t, clima.intensidade(), clima.noite());
     clima.desenharChuva(g, abrigado);
 
     if (!naVila()) treinamento.renderizar(g, t);
 
     // Mostra a ação contextual dentro do próprio mapa.
-    const action = $('shop').hidden && !transicao ? contextualAction() : null;
+    const action = $('shop').hidden && !transicao && !avancado.locked() && !avancado.photo ? contextualAction() : null;
     positionWorldPrompt(action);
 
     // Sinal discreto sobre o cachorro que aguarda uma entrega.
-    if (naVila() && mission && mission.stage === 'return') {
-        const dog = pets[mission.dog];
-        g.font = 'bold 23px monospace';
-        g.textAlign = 'center';
-        g.fillStyle = '#503622';
-        g.fillRect(dog.x - 12, dog.y - 108, 24, 26);
-        g.fillStyle = '#ffe18c';
-        g.fillText('!', dog.x, dog.y - 88);
-        g.textAlign = 'start';
-    }
+    avancado.worldMarkers(g,regiaoAtual,t,mission,pets,toySpots);
 
     // Efeitos de moedas recebidas.
     effects = effects.filter(f => t - f.start < 950);
@@ -648,17 +851,97 @@ function frame(t) {
         g.fillText('+' + f.value, f.x + 5, f.y - a * 70 - 8);
     }
     g.globalAlpha = 1;
+    const rectsAtuais=vegetacao.colisoes(regiaoAtual,regiao().colisoes);
+    avancado.hitboxes(g,rectsAtuais,p,cachorrosVisiveis);
+    const objective=mission?(naVila()?(mission.stage==='search'?toySpots[mission.spot]:pets[mission.dog]):{x:724,y:30}):null;
+    avancado.hud({id:regiaoAtual,p,dogs:cachorrosVisiveis,objective,rects:rectsAtuais,clock:clima.hora(),weather:clima.intensidade()>.2?'Chuva':'Tempo limpo',goal:mission?(naVila()?(mission.stage==='search'?'Objetivo: brinquedo':'Objetivo: entrega'):'Objetivo: voltar à vila'):'Roxo: você · azul: ponte'},t);
     g.restore(); // Interface HTML fica fora da transformação da câmera.
     desenharTransicao(t);
     // HUD e placas usam pixels CSS, independentemente do zoom e da proporção.
     if (telaCSS.largura && telaCSS.altura) {
         g.save();
         g.scale(C.width / telaCSS.largura, C.height / telaCSS.altura);
-        if (!transicao) clima.hud(g, telaCSS.largura, telaCSS.altura, sons.ativo());
+        if (!transicao && !avancado.photo) clima.hud(g, telaCSS.largura, telaCSS.altura, sons.ativo());
         interacoes.desenharPlaca(g, telaCSS.largura, telaCSS.altura);
         g.restore();
     }
-    requestAnimationFrame(frame);
 }
 
+// Carregamento independente de cada slot; mantém as coordenadas quando seguras.
+const origensCaes = pets.map(d => ({ ...d }));
+function carregarSlot(data = {}) {
+    closeShop();
+    interacoes.limpar(p, valid);
+    transicao = null;
+    fetchState = null;
+    keys.clear(); effects = [];
+    const inteiro = v => Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(Number(v) || 0)));
+    tecnicos.load(data.technical);
+    avancado.carregar(data.advanced);
+    tutorialWalk = 0; tutorialRun = 0;
+    balance = inteiro(data.balance); treats = inteiro(data.treats);
+    kit = data.kit === true; ball = data.ball === true; completed = inteiro(data.completed); autoTreat = data.autoTreat !== false;
+    mission = null;
+    if (data.mission && Number.isInteger(data.mission.dog) && pets[data.mission.dog]
+        && Number.isInteger(data.mission.spot) && toySpots[data.mission.spot]
+        && ['search','return'].includes(data.mission.stage)) mission = { ...data.mission };
+    treinamento.carregar(data.training);
+    companheiros.carregar(data.companions);
+    pets.forEach((d,i) => { Object.assign(d, origensCaes[i]); delete d.happy; d.walk=false; });
+    vida.limpar([...pets, treinamento.cao]);
+    clima.carregar(data.world); polimento.limpar(); ambiente.limpar();
+    regiaoAtual = Object.hasOwn(regioes, data.region) ? data.region : 'vila';
+    $('regionLabel').textContent = regiao().nome + ' · Aventura';
+    const pos = data.position;
+    const seguro = regiaoAtual === 'vila' ? { x:724,y:805 } : { x:724,y:95 };
+    const ponto = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) && valid(pos.x,pos.y) ? pos : seguro;
+    Object.assign(p, { x:ponto.x, y:ponto.y, dir:[0,1,2,3].includes(pos?.dir)?pos.dir:0, walk:false,run:false,walkTime:0 });
+    reposicionarCompanheiro();
+    camera.acompanhar(p,W,H,0,true);
+    last = null; ultimoQuadro = null; lastAutosave = clock;
+    $('status').textContent = `${regiao().nome} · Boa aventura!`;
+    $('worldPrompt').hidden = true;
+    save();
+}
+function aplicarOpcoes(settings) {
+    qualidade=settings.quality;
+    telaCSS={largura:0,altura:0};
+    sons.configurar(settings);
+}
+function bloquearMenu(estado) {
+    keys.clear(); p.walk=false;p.run=false;last=null;ultimoQuadro=null;
+    sons.pausar(estado);
+    if (estado) { avancado.setPhoto(false); avancado.setDebug(false); }
+}
+$('dogsButton').onclick=()=>{if(!transicao&&$('shop').hidden&&!interfaceDV.blocked()&&!interacoes.bloqueado()&&!treinamento.ativo())interfaceDV.dogsMenu();};
+$('pauseButton').onclick=()=>{if(!transicao && $('shop').hidden && !interfaceDV.blocked()) interfaceDV.pause();};
+$('journalButton').onclick=()=>{if(!transicao && $('shop').hidden && !interfaceDV.blocked() && !interacoes.bloqueado()) interfaceDV.journal();};
+$('bagButton').onclick=()=>{if(!transicao && $('shop').hidden && !interfaceDV.blocked() && !interacoes.bloqueado()) interfaceDV.inventory();};
+addEventListener('pagehide',()=>{if(interfaceDV.active()&&!transicao) save();});
+document.addEventListener('visibilitychange',()=>{
+    keys.clear(); last=null; ultimoQuadro=null;
+    sons.pausar(document.hidden || interfaceDV.blocked());
+    if(document.hidden && interfaceDV.active() && !transicao) save();
+});
+avancado.init({canvas:C,player:p,clear:()=>keys.clear(),command:cmd=>{
+    if(interfaceDV.blocked()||!$('shop').hidden||interacoes.bloqueado()||transicao||treinamento.ativo())return;
+    if(cmd==='time')clima.avancar();
+    if(cmd==='rain')clima.alternarChuva();
+    if(cmd==='teleport'){
+        const destino=naVila()?'campoSul':'vila';
+        if(!imagensRegioes[destino].naturalWidth)return;
+        regiaoAtual=destino;Object.assign(p,{x:724,y:destino==='vila'?805:165,walk:false,run:false,walkTime:0});
+        avancado.cancelAnimation();keys.clear();effects=[];ambiente.limpar();clima.limpar();reposicionarCompanheiro();
+        $('regionLabel').textContent=regiao().nome+' · Aventura';
+        $('status').textContent='Modo desenvolvedor · '+regiao().nome;
+        camera.acompanhar(p,W,H,0,true);save();
+    }
+}});
+interfaceDV.init({load:carregarSlot, snapshot, settings:aplicarOpcoes, pause:bloquearMenu,
+    clear:()=>keys.clear(), focus:()=>C.focus({preventScroll:true}),
+    dogAction,
+    toggleTreat:()=>{autoTreat=!autoTreat;save();},
+    techEvent: id=>{tecnicos.record(id);save();},
+    claimDaily: id=>{const reward=tecnicos.claim(id);if(reward){balance+=reward;avancado.record('daily','Recompensa diária',reward);tecnicos.notify('Missão diária', `+${reward} moedas`);save();}return reward;},
+    refreshHints: updateJournal});
 requestAnimationFrame(frame);

@@ -8,7 +8,7 @@ body {
     margin: 0;
     background: #17251d;
     color: #fff3d8;
-    font: 600 15px system-ui,sans-serif;
+    font: 600 15px 'Lucida Console','Courier New',monospace;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -29,7 +29,8 @@ h1 {
     margin: 0;
     font-size: 25px;
     color: #ffda83;
-    letter-spacing: -1px;
+    letter-spacing: 0;
+    font-family: 'Lucida Console','Courier New',monospace;
 }
 
 small {

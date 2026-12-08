@@ -122,5 +122,12 @@ const clima = (() => {
         ctx.font = '12px monospace'; ctx.fillText(`M: som ${somAtivo ? 'ON' : 'OFF'}`, x + 71, y + 34); ctx.restore();
     }
     function limpar() { pegadas.length = 0; gotas.length = 0; impactos.length = 0; acumulador = 0; ultimaPegada = 0; }
-    return { atualizar, noite, sol, intensidade: () => intensidade, alternarChuva, avancar, hora, rastros, atualizarChuva, desenharImpactos, desenharChuva, hud, limpar };
+    function dados() { return { minutos, chuva, intensidade }; }
+    function carregar(dados = {}) {
+        minutos = Number.isFinite(dados?.minutos) ? ((dados.minutos % 1440) + 1440) % 1440 : 480;
+        chuva = dados?.chuva === true;
+        intensidade = Number.isFinite(dados?.intensidade) ? limitar(dados.intensidade,0,1) : 0;
+        tempo=0; proximaMudanca=chuva?35:70; limpar();
+    }
+    return { dados, carregar, atualizar, noite, sol, intensidade: () => intensidade, alternarChuva, avancar, hora, rastros, atualizarChuva, desenharImpactos, desenharChuva, hud, limpar };
 })();
