@@ -117,9 +117,9 @@ const clima = (() => {
         const x = w - 154, y = 57;
         ctx.save(); ctx.fillStyle = '#24352add'; ctx.fillRect(x, y, 142, 42);
         ctx.strokeStyle = '#d3c186'; ctx.lineWidth = 3; ctx.strokeRect(x, y, 142, 42);
-        ctx.fillStyle = '#fff1c7'; ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff1c7'; ctx.font = 'bold 15px DogValleyPixel, monospace'; ctx.textAlign = 'center';
         ctx.fillText(`${hora()} ${chuva ? 'CHUVA' : noite() > .65 ? 'NOITE' : 'DIA'}`, x + 71, y + 18);
-        ctx.font = '12px monospace'; ctx.fillText(`M: som ${somAtivo ? 'ON' : 'OFF'}`, x + 71, y + 34); ctx.restore();
+        ctx.font = '12px DogValleyPixel, monospace'; ctx.fillText(`M: som ${somAtivo ? 'ON' : 'OFF'}`, x + 71, y + 34); ctx.restore();
     }
     function limpar() { pegadas.length = 0; gotas.length = 0; impactos.length = 0; acumulador = 0; ultimaPegada = 0; }
     function dados() { return { minutos, chuva, intensidade }; }

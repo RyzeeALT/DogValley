@@ -122,7 +122,7 @@ const treinamento = (() => {
         ctx.save();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = 'bold 18px monospace';
+        ctx.font = 'bold 18px DogValleyPixel, monospace';
         const x = 1030;
         const y = 210;
         ctx.fillStyle = '#302018';
@@ -135,7 +135,7 @@ const treinamento = (() => {
         const f=perfil||candidato; const exp=f?f.xp:maxXp;
         ctx.fillText(`${nome().toUpperCase()} · NV ${1+Math.floor(exp/50)} · ${exp%50}/50 XP`, x, y - 6);
         if (sessao) {
-            ctx.font = 'bold 16px monospace';
+            ctx.font = 'bold 16px DogValleyPixel, monospace';
             ctx.fillText(`SALTO ${sessao.rodada}/${total} · ${sessao.acertos} OK`, x, y + 14);
             if (sessao.fase === 'comando') {
                 const w = 192;

@@ -1,15 +1,17 @@
 // Amizade, adoção, necessidades e navegação do companheiro.
 const companheiros = (() => {
-    const nomes = ['Biscoito', 'Luna', 'Toby', 'Nina', 'Mel', 'Rex'];
-    const racas = ['Beagle', 'Husky', 'Beagle', 'Husky', 'Beagle', 'Husky'];
-    const personalidades = ['Brincalhão', 'Curiosa', 'Carinhoso', 'Aventureira', 'Doce', 'Protetor'];
+    const nomes = dogCatalog.map(d=>d.name);
+    const racas = dogCatalog.map(d=>d.breed);
+    const personalidades = dogCatalog.map(d=>d.personality);
     const limite = 50;
     const clamp = (v, fallback = 100, max = 100) => typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, v)) : fallback;
     function clean(raw) {
         const caes = nomes.map((_, i) => {
             const d = raw?.caes?.[i];
             return {
-                adotado: d?.adotado === true,
+                adotado: d?.adotado === true, conhecido: d?.conhecido===true || d?.adotado===true || Number(d?.amizade)>0,
+                acessorio: dogAccessories.some(a=>a.id===d?.acessorio)?d.acessorio:null,
+                truque: clamp(d?.truque,0,30), evento:Math.floor(clamp(d?.evento,0,dogCatalog[i].target)), recebido:d?.recebido===true,
                 amizade: clamp(d?.amizade, 0),
                 energia: clamp(d?.energia),
                 saciedade: clamp(d?.saciedade),
@@ -23,7 +25,7 @@ const companheiros = (() => {
             };
         });
         const ativo = Number.isInteger(raw?.ativo) && caes[raw.ativo]?.adotado ? raw.ativo : null;
-        return { caes, ativo };
+        return { caes, ativo, favorito:Number.isInteger(raw?.favorito)&&caes[raw.favorito]?.adotado?raw.favorito:null };
     }
     let data = clean(), trilha = [], caminho = [], espera = 0, ultimoAlvo = null;
     let passos = 0, descanso = false, molhado = 0, sacudir = 0, intervaloSacudir = 0;
@@ -34,25 +36,29 @@ const companheiros = (() => {
     const snapshot = () => clean(data);
     const ativo = () => data.ativo;
     const perfil = i => data.caes[i];
-    const ficha = i => ({ ...perfil(i), id: i, nome: nomes[i], raca: racas[i], personalidade: personalidades[i], nivel: 1 + Math.floor(perfil(i).xp / 50) });
+    const ficha = i => ({ ...perfil(i), id: i, nome: nomes[i], raca: racas[i], personalidade: personalidades[i], bonus:dogCatalog[i].bonus, nivel: 1 + Math.floor(perfil(i).xp / 50) });
+    function favorito(i){if(!perfil(i)?.adotado)return false;data.favorito=data.favorito===i?null:i;return true;}
+    function equipar(i,item){if(!perfil(i)?.adotado)return false;perfil(i).acessorio=item;return true;}
+    function conhecer(i){if(!perfil(i)||perfil(i).conhecido)return false;perfil(i).conhecido=true;return true;}
+    function evento(i,acao){const d=perfil(i),c=dogCatalog[i];if(!d?.adotado||d.recebido||c.task!==acao)return false;d.evento=Math.min(c.target,d.evento+1);if(d.evento<c.target)return false;d.recebido=true;return true;}
     function selecionar(i) {
         if (i !== null && !perfil(i)?.adotado) return false;
         data.ativo = i; reiniciarCaminho(); return true;
     }
-    function amizade(i, n) { const d = perfil(i); if (d) d.amizade = clamp(d.amizade + n, 0); }
+    function amizade(i, n) { const d = perfil(i); if (d) d.amizade = clamp(d.amizade + n + (n>0&&data.favorito===i?1:0), 0); }
     function adotar(i) { const d = perfil(i); if (!d || d.adotado || d.amizade < limite) return false; d.adotado = true; return true; }
     function cuidar(i, acao) {
         const d = perfil(i); if (!d) return false;
-        if (acao === 'carinho' && d.carinho <= 0) { amizade(i, 10); d.felicidade = clamp(d.felicidade + 10); d.carinho = 30; return true; }
+        if (acao === 'carinho' && d.carinho <= 0) { amizade(i, i===2?13:10); d.felicidade = clamp(d.felicidade + 10); d.carinho = 30; return true; }
         if (!d.adotado) return false;
-        if (acao === 'comer' && d.saciedade < 100) { d.saciedade = clamp(d.saciedade + 35); d.felicidade = clamp(d.felicidade + 5); amizade(i, 3); return true; }
+        if (acao === 'comer' && d.saciedade < 100) { d.saciedade = clamp(d.saciedade + (i===4?45:35)); d.felicidade = clamp(d.felicidade + 5); amizade(i, 3); return true; }
         if (acao === 'brincar' && d.brincar <= 0 && d.energia >= 10) { d.energia -= 10; d.felicidade = clamp(d.felicidade + 20); amizade(i, 5); d.brincar = 30; return true; }
         if (acao === 'limpar' && d.limpar <= 0 && d.higiene < 100) { d.higiene = clamp(d.higiene + 30); d.limpar = 30; return true; }
         return false;
     }
     function treino(i, xp) {
         const d = perfil(i); if (!d?.adotado) return;
-        d.xp = Math.min(1e9, d.xp + xp); d.sessoes++; d.energia = clamp(d.energia - 8); amizade(i, 5);
+        d.xp = Math.min(1e9, d.xp + xp + (i===3&&xp>0?5:0)); d.sessoes++; d.energia = clamp(d.energia - 8); amizade(i, 5);
     }
     function premiar(i, delta = {}) {
         const d = perfil(i); if (!d?.adotado) return false;
@@ -69,7 +75,7 @@ const companheiros = (() => {
         sacudir = Math.max(0, sacudir - dt); intervaloSacudir = Math.max(0, intervaloSacudir - dt);
         if (molhado > .45 && intervaloSacudir === 0) { sacudir = .65; intervaloSacudir = 12; molhado *= .55; }
         data.caes.forEach((d, i) => {
-            for (const k of ['carinho', 'brincar', 'limpar']) d[k] = Math.max(0, d[k] - dt);
+            for (const k of ['carinho', 'brincar', 'limpar','truque']) d[k] = Math.max(0, d[k] - dt);
             if (!d.adotado || i !== data.ativo) return;
             d.saciedade = clamp(d.saciedade - dt * .035);
             d.energia = clamp(d.energia + dt * (sentado ? .65 : jogador.run ? -.22 : jogador.walk ? -.075 : .16));
@@ -182,11 +188,11 @@ const companheiros = (() => {
         cao.walk = n > .05;
         if (cao.walk) passos += dt * 1000;
     }
-    const sits = [0, 1].map(i => { const img = new Image(); img.src = `assets/dog_rest/sit_${i}.png`; return img; });
+    const sits = [0, 1, 2, 3, 4].map(i => { const img = new Image(); img.src = `assets/dog_rest/sit_${i}.png`; return img; });
     function pose(cao, t, sprites) {
         const sentado = descanso && !cao.walk;
         const salto = cao.happy !== undefined && t - cao.happy >= 0 && t - cao.happy < 350 ? Math.sin((t - cao.happy) / 350 * Math.PI) * 17 : 0;
         return { img: sentado && sits[cao.t].naturalWidth ? sits[cao.t] : sprites[cao.t][cao.dir][cao.walk ? Math.floor(passos / 100) % 4 : 0], altura: 80, salto, molhado, sacudindo: sacudir > 0 };
     }
-    return { clean, carregar, snapshot, ativo, perfil, ficha, selecionar, amizade, adotar, cuidar, treino, premiar, tick, posicionar, seguir, pose, reiniciarCaminho, limite };
+    return { clean, carregar, snapshot, ativo, perfil, ficha, selecionar, amizade, adotar, cuidar, treino, premiar, favorito, equipar, conhecer, evento, segmento, rota, tick, posicionar, seguir, pose, reiniciarCaminho, limite };
 })();

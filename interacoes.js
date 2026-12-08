@@ -98,7 +98,7 @@ const interacoes = (() => {
         const w = Math.min(650, W - 28);
         const margem = 20;
         ctx.save();
-        ctx.font = '16px monospace';
+        ctx.font = '16px DogValleyPixel, monospace';
         const linhas = [];
         for (const texto of leitura.linhas) {
             let linha = '';
@@ -119,11 +119,11 @@ const interacoes = (() => {
         ctx.fillStyle = '#e4a75e'; ctx.fillRect(x+5,y+5,w-10,h-10);
         ctx.fillStyle = '#81502f'; ctx.fillRect(x+8,y+8,w-16,h-16);
         ctx.fillStyle = '#f9e6b4'; ctx.fillRect(x+11,y+11,w-22,h-22);
-        ctx.fillStyle = '#563723'; ctx.font = 'bold 20px monospace';
+        ctx.fillStyle = '#563723'; ctx.font = 'bold 20px DogValleyPixel, monospace';
         ctx.fillText(leitura.titulo,x+margem,y+32,w-margem*2);
-        ctx.font = '16px monospace';
+        ctx.font = '16px DogValleyPixel, monospace';
         linhas.forEach((linha,i)=>ctx.fillText(linha,x+margem,y+58+i*23));
-        ctx.font = 'bold 13px monospace'; ctx.textAlign = 'right';
+        ctx.font = 'bold 13px DogValleyPixel, monospace'; ctx.textAlign = 'right';
         ctx.fillText(`${tecnicos.hint('e')} / ESC · Fechar`,x+w-margem,y+h-16);
         ctx.restore();
     }

@@ -78,7 +78,7 @@ const avancado = (() => {
         const top=y-104-Math.round(Math.sin(t/220)*4);
         ctx.save();ctx.fillStyle='#422b1d';ctx.fillRect(x-12,top,24,25);ctx.fillRect(x-3,top+25,6,5);
         ctx.fillStyle=kind==='!'?'#ffdf82':'#c7dfa0';ctx.fillRect(x-9,top+3,18,19);
-        ctx.font='bold 18px monospace';ctx.textAlign='center';ctx.fillStyle='#523620';ctx.fillText(kind,x,top+18);ctx.restore();
+        ctx.font='bold 18px DogValleyPixel, monospace';ctx.textAlign='center';ctx.fillStyle='#523620';ctx.fillText(kind,x,top+18);ctx.restore();
     }
     function worldMarkers(ctx,id,t,mission,pets,spots){
         if(photo)return;

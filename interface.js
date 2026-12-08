@@ -69,27 +69,15 @@ const interfaceDV = (() => {
         overlay().classList.toggle('title-screen', name === 'title');
         overlay().dataset.screen = name;
         panel().dataset.screen = name;
+        panel().scrollTop = 0;
         document.body.classList.add('ui-open');
         panel().innerHTML = `<div class="dv-head"><h2 id="uiTitle">${title}</h2><p>${subtitle}</p></div><div class="dv-content">${content}</div>${footer ? `<div class="dv-foot">${footer}</div>` : ''}`;
-        decoratePixelHeading($ui('uiTitle'), name === 'title');
-        // Rótulos em pixels em toda a interface, sempre que o botão for curto.
-        for (const button of panel().querySelectorAll('button')) {
-            if (button.dataset.pixelized === 'true') continue;
-            if (button.querySelector('img') || button.id.startsWith('item-')) continue;
-            const text = button.textContent.trim();
-            if (!text || text.length > 20) continue;
-            const label = document.createElement('span');
-            label.className = 'sr-only';
-            label.textContent = text;
-            const color = button.classList.contains('primary') ? '#fff7d6' : button.classList.contains('danger') ? '#8b352a' : '#40291e';
-            button.replaceChildren(label, pixelTitle(text, color, 2));
-            button.dataset.pixelized = 'true';
-        }
+        if(name === 'title') decoratePixelHeading($ui('uiTitle'), true);
         api?.pause(true);
         panel().querySelector('button:not(:disabled), input, select')?.focus({preventScroll:true});
     }
     function title() {
-        show('title','DogValley','Uma pequena vila. Grandes amizades.',`<div class="dv-characters"><img src="assets/player_0_0.png" alt=""><img class="dog" src="assets/dog_0_0.png" alt=""><img class="dog" src="assets/dog_0_4.png" alt=""></div><div class="dv-buttons">${btn('continueGame','Continuar','primary')}${btn('newGame','Novo jogo')}${btn('settingsGame','Configurações')}</div><p class="muted">Explore, cuide dos seus amigos e descubra a vila no seu ritmo.</p>`,`<span>v0.20 · Vida Canina</span><span>3 slots</span>`);
+        show('title','DogValley','Uma pequena vila. Grandes amizades.',`<div class="dv-characters"><img src="assets/player_0_0.png" alt=""><img class="dog" src="assets/dog_0_0.png" alt=""><img class="dog" src="assets/dog_0_4.png" alt=""></div><div class="dv-buttons">${btn('continueGame','Continuar','primary')}${btn('newGame','Novo jogo')}${btn('settingsGame','Configurações')}</div><p class="muted">Explore, cuide dos seus amigos e descubra a vila no seu ritmo.</p>`,`<span>v0.21 · Vida Canina</span><span>3 slots</span>`);
         $ui('continueGame').disabled = !slots.some(Boolean);
         bind('continueGame', () => listSlots(false));
         bind('newGame', () => listSlots(true));
@@ -171,12 +159,13 @@ const interfaceDV = (() => {
             {id:'treat',name:'Petisco',img:'treat',qty:data.treats,desc:'Alimenta um cão adotado (+35 saciedade) ou acrescenta 8 moedas à próxima entrega. Uso nas entregas pode ser desativado.'},
             {id:'kit',name:'Kit de brinquedos',img:'toy',qty:data.kit?1:0,desc:'Melhoria permanente: acrescenta 5 moedas a cada entrega.'},
             {id:'ball',name:'Bolinha',img:'toy',qty:data.ball?1:0,desc:'Item permanente. Libera a brincadeira de buscar bolinha com o companheiro ativo.'},
-            {id:'mission',name:'Brinquedo perdido',img:'toy',qty:data.mission?.stage==='return'?1:0,desc:'Item de missão. Devolva ao cachorro que o perdeu.'}
+            {id:'mission',name:'Brinquedo perdido',img:'toy',qty:data.mission?.stage==='return'?1:0,desc:'Item de missão. Devolva ao cachorro que o perdeu.'},
+            ...dogAccessories.map(a=>({id:a.id,name:a.name,img:a.id,qty:data.accessories?.[a.id]?1:0,desc:'Equipe pelo menu Meus cães.'}))
         ];
         const selectedItem=items.find(i=>i.id===item)||items[0];
-        const cells=items.map(i=>`<button id="item-${i.id}" aria-label="${i.name}: ${i.qty}" class="${i.qty ? '' : 'is-empty'}" aria-pressed="${i.id===item}"><img src="assets/${i.img}.png" alt=""><span class="qty">${i.qty}</span></button>`).join('')+'<div class="empty"></div>'.repeat(8);
+        const cells=items.map(i=>`<button id="item-${i.id}" aria-label="${i.name}: ${i.qty}" class="${i.qty ? '' : 'is-empty'}" aria-pressed="${i.id===item}"><img src="assets/${i.img}.png" alt=""><span class="qty">${i.qty}</span></button>`).join('')+'<div class="empty"></div>'.repeat(12-items.length);
         const action=item==='treat'?btn('itemUse',data.autoTreat!==false?'Reservar petiscos':'Ativar uso nas entregas','primary'):'';
-        const itemState=item==='treat'?(data.autoTreat!==false?'Uso nas entregas: ativado':'Uso nas entregas: reservado'):item==='kit'?(data.kit?'Bônus ativo':'Ainda não adquirido'):item==='ball'?(data.ball?'Pronta para brincar':'Ainda não adquirida'):selectedItem.qty?'Pronto para entregar':'Nenhum item coletado';
+        const itemState=item==='treat'?(data.autoTreat!==false?'Uso nas entregas: ativado':'Uso nas entregas: reservado'):item==='kit'?(data.kit?'Bônus ativo':'Ainda não adquirido'):item==='ball'?(data.ball?'Pronta para brincar':'Ainda não adquirida'):dogAccessories.some(a=>a.id===item)?(selectedItem.qty?'Disponível em Meus cães':'Ainda não adquirido'):selectedItem.qty?'Pronto para entregar':'Nenhum item coletado';
         show('inventory','Mochila',`${data.balance} moedas · ${items.filter(i=>i.qty>0).length}/12 espaços ocupados`,`<div class="dv-grid">${cells}</div><div class="dv-details"><strong>${selectedItem.name} × ${selectedItem.qty}</strong><p>${selectedItem.desc}</p><p class="muted">${itemState}</p>${action}${item==='treat'&&data.treats?btn('feedFromBag','Alimentar companheiro'):''}</div>`,`${btn('bagBack','Voltar')}<span>Selecione um espaço</span>`);
         items.forEach(i=>bind('item-'+i.id,()=>inventory(origin,i.id)));
         if(item==='treat') {
@@ -194,19 +183,23 @@ const interfaceDV = (() => {
         const ids=state.caes.map((d,i)=>i).filter(i=>state.caes[i].adotado);
         if(!ids.includes(chosen)) chosen=ids[0] ?? null;
         const d=chosen===null?null:companheiros.ficha(chosen);
-        const list=ids.map(i=>{const f=companheiros.ficha(i);return `<button id="dog-${i}" class="dog-tab ${i===chosen?'primary':''}" aria-pressed="${i===chosen}"><img src="assets/dog_0_${i%2*4}.png" alt=""><span>${f.nome}${state.ativo===i?' · Ativo':''}</span></button>`;}).join('');
+        const list=ids.map(i=>{const f=companheiros.ficha(i);return `<button id="dog-${i}" class="dog-tab ${i===chosen?'primary':''}" aria-pressed="${i===chosen}"><img src="${dogPortrait(i)}" alt=""><span>${f.nome}${state.ativo===i?' · Ativo':''}</span></button>`;}).join('');
         const bars=d?[['Amizade','amizade'],['Energia','energia'],['Saciedade','saciedade'],['Higiene','higiene'],['Felicidade','felicidade']].map(([name,key])=>`<div class="dog-stat"><label>${name}<span>${Math.round(d[key])}/100</span></label><progress max="100" value="${d[key]}"></progress></div>`).join(''):'';
         const ballCount=api.snapshot().ball?1:0;
-        const details=d?`<div class="dog-sheet"><div class="dog-heading"><img src="assets/dog_0_${chosen%2*4}.png" alt=""><div><h3>${d.nome}</h3><p>${d.raca} · ${d.personalidade}</p><p>Nível ${d.nivel} · ${d.xp%50}/50 XP · ${d.sessoes} treino(s)</p></div></div>${bars}<div class="dog-actions">${btn('dogSelect',state.ativo===chosen?'Deixar na vila':'Levar junto','primary')}${btn('dogPet','Carinho')}${btn('dogFeed','Dar petisco ('+api.snapshot().treats+')')}${btn('dogPlay','Brincar')}${btn('dogFetch','Buscar bolinha ('+ballCount+')')}${btn('dogClean','Higienizar')}</div><p class="muted">Cuide do cão quando estiver perto dele. A bolinha vira uma brincadeira especial do companheiro ativo.</p></div>`:`<div class="dog-sheet"><p>Você ainda não adotou nenhum cachorro.</p><p>Ajude um cão a encontrar seu brinquedo (+25 amizade) ou faça carinho (+10). Ao chegar a 50 de amizade, a opção de adoção aparece na conversa.</p></div>`;
+        const task=d?dogCatalog[chosen]:null;
+        const accessories=d?`<div class="dog-accessories"><h3>Acessórios</h3><div>${btn('acc-nenhum','Sem acessório',!d.acessorio?'primary':'')}${dogAccessories.map(a=>`<button id="acc-${a.id}" ${api.snapshot().accessories?.[a.id]?'':'disabled'} class="${d.acessorio===a.id?'primary':''}"><img src="assets/${a.id}.png" alt="">${a.name}</button>`).join('')}</div></div>`:'';
+        const details=d?`<div class="dog-sheet"><div class="dog-heading"><img src="${dogPortrait(chosen)}" alt=""><div><h3>${d.nome}${state.favorito===chosen?' *':''}</h3><p>${d.raca} · ${d.personalidade}</p><p>Nível ${d.nivel} · ${d.xp%50}/50 XP · ${d.sessoes} treino(s)</p></div></div><div class="dog-info-grid"><div class="dog-bars">${bars}</div><div class="dog-actions">${btn('dogSelect',state.ativo===chosen?'Deixar em casa':'Levar junto','primary')}${btn('dogPet','Carinho')}${btn('dogFeed','Dar petisco ('+api.snapshot().treats+')')}${btn('dogPlay','Brincar')}${btn('dogFetch','Buscar bolinha ('+ballCount+')')}${btn('dogClean','Higienizar')}${btn('dogFav',state.favorito===chosen?'Remover favorito':'Favoritar')}${btn('dogSniff','Farejar')}${btn('dogDig','Cavar')}${btn('dogSit','Sentar')}${btn('dogPaw','Dar a pata')}</div></div><p>Bônus: ${d.bonus}</p><div class="dog-event"><strong>${task.title}</strong><p>${({buscar:'Buscar bolinha',farejar:'Farejar na grama',carinho:'Fazer carinho',treino:'Concluir treino',comer:'Dar petisco',pata:'Dar a pata',cavar:'Cavar na grama',sentar:'Sentar'})[task.task]} · ${d.evento}/${task.target}</p><progress max="${task.target}" value="${d.evento}"></progress><p>${d.recebido?'Recompensa recebida':'20 moedas + 10 amizade + 15 XP'}</p></div>${accessories}<p class="muted">Os comandos são executados ao voltar ao mapa.</p></div>`:`<div class="dog-sheet"><p>Você ainda não adotou nenhum cachorro.</p><p>Ajude um cão a encontrar seu brinquedo (+25 amizade) ou faça carinho (+10). Ao chegar a 50 de amizade, a opção de adoção aparece na conversa.</p></div>`;
         show('dogs','Meus cães',`${ids.length}/${state.caes.length} adotados · Um companheiro por vez`,`<div class="dog-tabs">${list}</div>${details}<p id="dogNotice" role="status">${clean(notice)}</p>`,btn('dogsBack','Voltar'));
         ids.forEach(i=>bind('dog-'+i,()=>dogsMenu(origin,i)));
         if(d){
             bind('dogSelect',()=>{const msg=api.dogAction(chosen,state.ativo===chosen?'dispensar':'seguir');dogsMenu(origin,chosen,msg);});
-            for(const [id,action] of [['dogPet','carinho'],['dogFeed','comer'],['dogPlay','brincar'],['dogFetch','buscar'],['dogClean','limpar']])bind(id,()=>dogsMenu(origin,chosen,api.dogAction(chosen,action)));
+            for(const [id,action] of [['dogPet','carinho'],['dogFeed','comer'],['dogPlay','brincar'],['dogClean','limpar'],['dogFav','favorito']])bind(id,()=>dogsMenu(origin,chosen,api.dogAction(chosen,action)));
             $ui('dogFeed').disabled=api.snapshot().treats===0||d.saciedade>=100;
             $ui('dogPet').disabled=d.carinho>0;
             $ui('dogPlay').disabled=d.brincar>0||d.energia<10;
             $ui('dogFetch').disabled=!api.snapshot().ball||state.ativo!==chosen;
+            for(const [id,action] of [['dogFetch','buscar'],['dogSniff','farejar'],['dogDig','cavar'],['dogSit','sentar'],['dogPaw','pata']]){bind(id,()=>{const msg=api.dogAction(chosen,action);if(msg.startsWith(d.nome+':')||msg.includes('saiu correndo'))resume();else dogsMenu(origin,chosen,msg);});if(id!=='dogFetch')$ui(id).disabled=state.ativo!==chosen||d.truque>0;}
+            for(const id of ['nenhum',...dogAccessories.map(a=>a.id)])bind('acc-'+id,()=>dogsMenu(origin,chosen,api.dogAction(chosen,'equipar:'+id)));
             $ui('dogClean').disabled=d.limpar>0||d.higiene>=100;
         }
         bind('dogsBack',()=>origin==='pause'?pause():resume());
@@ -292,11 +285,12 @@ const interfaceDV = (() => {
             const cards=companions.caes.map((_,i)=>{
                 const dog=companheiros.ficha(i);
                 const adopted=companions.caes[i].adotado;
-                const status=adopted ? (companions.ativo===i ? 'Companheiro ativo' : 'Adotado') : 'Conhecido na vila';
-                return `<div class="tech-task"><img src="assets/dog_0_${i%2*4}.png" alt="" style="width:42px;height:42px;image-rendering:pixelated;align-self:start"><div><strong>#0${i+1} · ${dog.nome}</strong><p>${dog.raca} · ${dog.personalidade}</p><p>${status} · amizade ${Math.round(dog.amizade)}/100 · nível ${dog.nivel}</p></div></div>`;
+                const status=adopted ? (companions.ativo===i ? 'Companheiro ativo' : 'Adotado') : 'Encontrado';
+                if(!dog.conhecido)return `<div class="tech-task"><div><strong>#0${i+1} · ???</strong><p>Explore para descobrir.</p></div></div>`;
+                return `<div class="tech-task"><img src="${dogPortrait(i)}" alt="" style="width:42px;height:42px;image-rendering:pixelated;align-self:start"><div><strong>#0${i+1} · ${dog.nome}</strong><p>${dog.raca} · ${dog.personalidade}</p><p>${status} · ${dogCatalog[i].home==='vila'?'Vila Central':'Campo do Sul'} · amizade ${Math.round(dog.amizade)}/100 · nível ${dog.nivel}</p></div></div>`;
             }).join('');
             const adoptedCount=companions.caes.filter(c=>c.adotado).length;
-            content=`<p class="muted">DogDex da vila · ${adoptedCount}/${companions.caes.length} cães adotados.</p>${cards}`;
+            content=`<p class="muted">DogDex das regiões · ${adoptedCount}/${companions.caes.length} cães adotados.</p>${cards}`;
         } else {
             const guide=tab==='guide'; const entries=guide?tecnicos.tutorial:tecnicos.achievements; const done=guide?data.tutorial:data.achievements;
             content=`<p class="muted">${done.length}/${entries.length} concluídos</p>`+entries.map(entry=>`<div class="tech-task ${done.includes(entry.id)?'is-done':''}"><span class="tech-mark">${done.includes(entry.id)?'✓':'·'}</span><div><strong>${entry.title}</strong><p>${entry.desc}</p></div></div>`).join('');
@@ -332,6 +326,6 @@ const interfaceDV = (() => {
         if(!backedUp)storageError=true;
         return written;
     }
-    function init(bridge){api=bridge;decoratePixelHeading($ui('shopTitle'));api.settings(settings);refreshHints();title();}
+    function init(bridge){api=bridge;api.settings(settings);refreshHints();title();}
     return {init,save,key,talk,pause,inventory,journal,dogsMenu,settings,blocked:()=>screen!=='game',active:()=>current>=0};
 })();

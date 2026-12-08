@@ -131,9 +131,9 @@ const tecnicos = (() => {
         if(!Number.isSafeInteger(s.balance)||s.balance<0||s.balance>1e9)throw Error('Saldo inválido no arquivo.');
         const out={balance:s.balance,treats:integer(s.treats),kit:s.kit===true,completed:integer(s.completed),autoTreat:s.autoTreat!==false,region:s.region==='campoSul'?'campoSul':'vila',training:{xp:integer(s.training?.xp),sessoes:integer(s.training?.sessoes)},world:{minutos:Number.isFinite(s.world?.minutos)?((s.world.minutos%1440)+1440)%1440:480,chuva:s.world?.chuva===true,intensidade:Math.min(1,Math.max(0,Number(s.world?.intensidade)||0))},mission:null,technical:cleanData(s.technical)};
         if(plain(s.position)&&Number.isFinite(s.position.x)&&Number.isFinite(s.position.y)&&s.position.x>=0&&s.position.x<=1448&&s.position.y>=0&&s.position.y<=1086)out.position={x:s.position.x,y:s.position.y,dir:integer(s.position.dir,3)};
-        const m=s.mission;if(plain(m)&&Number.isInteger(m.dog)&&m.dog>=0&&m.dog<4&&Number.isInteger(m.spot)&&m.spot>=0&&m.spot<4&&['search','return'].includes(m.stage))out.mission={dog:m.dog,spot:m.spot,stage:m.stage};
+        const m=s.mission;if(plain(m)&&Number.isInteger(m.dog)&&m.dog>=0&&m.dog<dogCatalog.length&&Number.isInteger(m.spot)&&m.spot>=0&&m.spot<4&&['search','return'].includes(m.stage))out.mission={dog:m.dog,spot:m.spot,stage:m.stage};
         out.advanced=avancado.clean(s.advanced);
-        out.companions=companheiros.clean(s.companions);
+        out.companions=companheiros.clean(s.companions);out.ball=s.ball===true;out.accessories=vidaCanina.clean(s.accessories);
         out.training.maxXp=integer(s.training?.maxXp??out.training.xp,out.training.xp);
         out.training.maxSessoes=integer(s.training?.maxSessoes??out.training.sessoes,out.training.sessoes);
         return out;

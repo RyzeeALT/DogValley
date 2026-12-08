@@ -1,7 +1,7 @@
 // Comportamento dos cães: ciclos independentes de passeio, descanso e brincadeira.
 const vida = (() => {
     const estados = new WeakMap();
-    const imagens = [0, 1].map(tipo => Object.fromEntries(['sit', 'sleep'].map(pose => {
+    const imagens = [0, 1, 2, 3, 4].map(tipo => Object.fromEntries(['sit', 'sleep'].map(pose => {
         const img = new Image();
         img.src = `assets/dog_rest/${pose}_${tipo}.png`;
         return [pose, img];
@@ -35,7 +35,7 @@ const vida = (() => {
             }
             if (t<e.sacudirAte) { cao.walk=false;continue; }
             const distancia = Math.hypot(cao.x - jogador.x, cao.y - jogador.y);
-            const perto = distancia < 105;
+            const perto = distancia < (cao.id===1||cao.id===6?145:cao.id===8?80:105);
             const max = cao.name === undefined;
             cao.walk = false;
             if (perto) {
@@ -52,7 +52,8 @@ const vida = (() => {
             }
             if (e.modo === 'alert' || t >= e.fim) {
                 const r = Math.random();
-                const modo = r < .30 ? 'sleep' : r < .53 ? 'sit' : r < .64 ? 'play' : max ? 'idle' : 'walk';
+                const ativo = cao.id===0||cao.id===6; const tranquilo=cao.id===8||cao.id===4;
+                const modo = r < (tranquilo?.43:.22) ? 'sleep' : r < .48 ? 'sit' : r < (ativo?.82:.60) ? 'play' : max ? 'idle' : 'walk';
                 trocar(e, modo, t, modo === 'walk' ? 4500 : sorteio(2400, 6500));
                 if (modo === 'walk') {
                     // Pequenos passeios locais, sem cruzar o mapa ou entrar na loja.
@@ -64,7 +65,7 @@ const vida = (() => {
             const dx = e.alvo.x - cao.x, dy = e.alvo.y - cao.y;
             const dist = Math.hypot(dx, dy);
             if (dist < 3) { trocar(e, 'idle', t, 1300); continue; }
-            const passo = Math.min(dist, 44 * dt);
+            const passo = Math.min(dist, (cao.id===3||cao.id===6?55:44) * dt);
             const nx = cao.x + dx / dist * passo, ny = cao.y + dy / dist * passo;
             if (!podeAndar(cao, nx, ny, caes)) { trocar(e, 'sit', t, 1800); continue; }
             cao.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 2) : (dy > 0 ? 0 : 3);
@@ -95,7 +96,7 @@ const vida = (() => {
         } else if (pose.dormindo) {
             const f = (t % 1600) / 1600;
             ctx.globalAlpha = 1 - f;
-            ctx.font = 'bold 18px monospace';
+            ctx.font = 'bold 18px DogValleyPixel, monospace';
             ctx.fillStyle = '#fff3cf'; ctx.strokeStyle = '#344537'; ctx.lineWidth = 4;
             ctx.strokeText('zZ', cao.x + 16, cao.y - 55 - f * 24);
             ctx.fillText('zZ', cao.x + 16, cao.y - 55 - f * 24);
