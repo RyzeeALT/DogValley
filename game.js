@@ -1,4 +1,4 @@
-// DogValley — expansão do Campo do Sul
+// DogValley — câmera, corrida e treinamento
 // Lógica do jogo e renderização no Canvas.
 
 
@@ -23,6 +23,7 @@ let regiaoAtual = 'vila';
 const regiao = () => regioes[regiaoAtual];
 const naVila = () => regiaoAtual === 'vila';
 const player = Array.from({ length: 4 }, (_, r) => Array.from({ length: 4 }, (_, c) => load(`player_${r}_${c}`)));
+const runningPlayer = Array.from({ length: 4 }, (_, r) => Array.from({ length: 4 }, (_, c) => load(`run/run_${r}_${c}`)));
 const dogs = Array.from({ length: 2 }, (_, t) => Array.from({ length: 4 }, (_, r) => Array.from({ length: 4 }, (_, c) => load(`dog_${r}_${c + t * 4}`))));
 const coins = Array.from({ length: 4 }, (_, c) => load(`coin_0_${c}`));
 
@@ -37,9 +38,10 @@ let balance = Math.max(0, Math.floor(Number(saved.balance) || 0));
 let treats = Math.max(0, Math.floor(Number(saved.treats) || 0));
 let kit = saved.kit === true;
 let completed = Math.max(0, Math.floor(Number(saved.completed) || 0));
+treinamento.carregar(saved.training);
 
 // Personagem e cachorros. Os dois últimos ficam fora dos cercados para facilitar o contato.
-const p = { x: 724, y: 805, dir: 0, walk: false, walkTime: 0 };
+const p = { x: 724, y: 805, dir: 0, walk: false, run: false, walkTime: 0 };
 const pets = [
     { x: 435, y: 757, t: 0, dir: 1, name: 'Biscoito' },
     { x: 1000, y: 750, t: 1, dir: 2, name: 'Luna' },
@@ -74,7 +76,8 @@ let clock = 0;
 // Cachorros ocupam espaço no chão, inclusive durante a animação de carinho.
 // A caixa acompanha a posição de cada cachorro, não o salto visual.
 function collidesWithDog(x, y) {
-    return naVila() && pets.some(dog => {
+    const cachorros = naVila() ? pets : [treinamento.cao];
+    return cachorros.some(dog => {
         const halfWidth = dog.dir === 1 || dog.dir === 2 ? 32 : 26;
         const top = dog.y - 35;
         const bottom = dog.y + 4;
@@ -98,7 +101,7 @@ function valid(x, y) {
 // Salva o progresso e atualiza o diário de aventura.
 function save() {
     try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify({ balance, treats, kit, completed, mission }));
+        localStorage.setItem(SAVE_KEY, JSON.stringify({ balance, treats, kit, completed, mission, training: treinamento.dados() }));
     } catch {} // O jogo continua sem armazenamento local.
     $('balance').textContent = balance;
     updateJournal();
@@ -191,6 +194,7 @@ $('reset').onclick = () => {
     treats = 0;
     kit = false;
     completed = 0;
+    treinamento.carregar();
     mission = null;
     save();
     $('status').textContent = 'Uma nova aventura começou!';
@@ -215,6 +219,9 @@ function positionWorldPrompt(action) {
     if (action.type === 'shop') {
         anchorX = promptAnchors.shop.x + promptAnchors.shopOffset.x;
         anchorY = promptAnchors.shop.y + promptAnchors.shopOffset.y;
+    } else if (action.type === 'training') {
+        anchorX = treinamento.estacao.x - 80;
+        anchorY = treinamento.estacao.y - 55;
     } else if (action.type === 'pick' && mission) {
         const spot = toySpots[mission.spot];
         anchorX = spot.x - 18;
@@ -229,8 +236,9 @@ function positionWorldPrompt(action) {
     prompt.hidden = false;
 
     const rect = C.getBoundingClientRect();
-    const x = (anchorX / W) * rect.width;
-    const y = (anchorY / H) * rect.height;
+    const posicao = camera.tela(anchorX, anchorY);
+    const x = (posicao.x / W) * rect.width;
+    const y = (posicao.y / H) * rect.height;
 
     const maxX = rect.width - prompt.offsetWidth - 8;
     const maxY = rect.height - prompt.offsetHeight - 12;
@@ -246,7 +254,7 @@ function distance(target) {
 }
 
 function contextualAction() {
-    if (!naVila()) return null;
+    if (!naVila()) return treinamento.acao(p);
     if (nearCounter()) return { type: 'shop', label: 'Abrir Pet Shop' };
     if (mission) {
         const dog = pets[mission.dog];
@@ -269,6 +277,11 @@ function interact() {
     const action = contextualAction();
     if (!action) return;
     switch (action.type) {
+        case 'training': {
+            const mensagem = treinamento.comando(clock, p);
+            if (mensagem) $('status').textContent = mensagem;
+            return;
+        }
         case 'shop':
             openShop();
             return;
@@ -313,7 +326,14 @@ addEventListener('keydown', e => {
             keys.add(k);
         }
     }
-    if (k === 'Escape') closeShop();
+    if (k === 'Shift' && $('shop').hidden) keys.add('Shift');
+    if (k === 'Escape') {
+        closeShop();
+        if (treinamento.ativo()) {
+            treinamento.cancelar();
+            $('status').textContent = 'Treino cancelado.';
+        }
+    }
     if (k === 'e' && !e.repeat) interact();
 });
 
@@ -355,6 +375,7 @@ function verificarTransicao(dy) {
             $('status').textContent = 'A próxima região ainda não carregou.';
             return false;
         }
+        treinamento.cancelar();
         regiaoAtual = saida.destino;
         p.y = saida.chegadaY;
         p.walkTime = 0;
@@ -390,20 +411,40 @@ function frame(t) {
     }
     const oldX = p.x;
     const oldY = p.y;
+    const correndo = keys.has('Shift') && (dx || dy);
     if (dx || dy) {
         p.dir = dy > 0 ? 0 : dy < 0 ? 3 : dx > 0 ? 1 : 2;
-        const speed = 190;
-        const vx = dx * speed * dt;
-        const vy = dy * speed * dt;
-        if (valid(p.x + vx, p.y)) p.x += vx;
-        if (valid(p.x, p.y + vy)) p.y += vy;
+        const speed = correndo ? 315 : 190;
+        const passos = Math.max(1, Math.ceil(speed * dt / 4));
+        const vx = dx * speed * dt / passos;
+        const vy = dy * speed * dt / passos;
+        for (let i = 0; i < passos; i++) {
+            if (valid(p.x + vx, p.y)) p.x += vx;
+            if (valid(p.x, p.y + vy)) p.y += vy;
+        }
     }
-    verificarTransicao(dy);
-    p.walk = p.x !== oldX || p.y !== oldY;
-    p.walkTime = p.walk ? p.walkTime + dt * 1000 : 0;
+    const mudouRegiao = verificarTransicao(dy);
+    const estavaCorrendo = p.run;
+    p.walk = !mudouRegiao && (p.x !== oldX || p.y !== oldY);
+    p.run = Boolean(p.walk && correndo);
+    p.walkTime = p.walk ? (estavaCorrendo === p.run ? p.walkTime + dt * 1000 : 0) : 0;
+    camera.acompanhar(p, W, H, dt, mudouRegiao || dt === 0);
+
+    if (!naVila()) {
+        const resultado = treinamento.atualizar(t, p);
+        if (resultado) {
+            $('status').textContent = resultado.mensagem;
+            if (resultado.moedas !== undefined) {
+                balance += resultado.moedas;
+                if (resultado.moedas > 0) effects.push({ x: treinamento.cao.x, y: treinamento.cao.y - 65, start: t, value: resultado.moedas });
+                save();
+            }
+        }
+    }
 
     // Renderização do mapa.
     g.clearRect(0, 0, W, H);
+    camera.iniciar(g);
     const map = imagensRegioes[regiaoAtual];
     if (map.complete && map.naturalWidth) {
         g.drawImage(map, 0, 0, W, H);
@@ -424,9 +465,9 @@ function frame(t) {
     }
 
     // Sombras de contato no chão, antes dos sprites.
-    const cachorrosVisiveis = naVila() ? pets : [];
+    const cachorrosVisiveis = naVila() ? pets : [treinamento.cao];
     for (const d of cachorrosVisiveis) {
-        const salto = d.happy !== undefined && t - d.happy < 350
+        const salto = d === treinamento.cao ? d.salto : d.happy !== undefined && t - d.happy < 350
             ? Math.sin((t - d.happy) / 350 * Math.PI) * 17
             : 0;
         iluminacao.sombra(g, d.x, d.y, 52, salto);
@@ -438,21 +479,28 @@ function frame(t) {
         ...cachorrosVisiveis.map(d => ({
             y: d.y,
             render: () => {
-                let hop = d.happy !== undefined && t - d.happy < 350
+                const hop = d === treinamento.cao ? d.salto : d.happy !== undefined && t - d.happy < 350
                     ? Math.sin((t - d.happy) / 350 * Math.PI) * 17
                     : 0;
-                draw(dogs[d.t][d.dir][0], d.x, d.y - hop, 76, 80);
+                draw(dogs[d.t][d.dir][d.walk ? Math.floor(t / 100) % 4 : 0], d.x, d.y - hop, 76, 80);
             }
         })),
         {
             y: p.y,
-            render: () => draw(player[p.dir][p.walk ? Math.floor(p.walkTime / 145) % 4 : [0, 0, 0, 2][p.dir]], p.x, p.y, 72, 90)
+            render: () => {
+                const indice = p.walk ? Math.floor(p.walkTime / (p.run ? 85 : 145)) % 4 : [0, 0, 0, 2][p.dir];
+                const sprite = p.run && runningPlayer[p.dir][indice].naturalWidth
+                    ? runningPlayer[p.dir][indice] : player[p.dir][indice];
+                draw(sprite, p.x, p.y, 72, 90);
+            }
         }
     ];
     actors.sort((a, b) => a.y - b.y).forEach(a => a.render());
 
     ambiente.frente(g, t, dt);
     iluminacao.aplicar(g, t, W, H, regiao().ambiente.lampadas);
+
+    if (!naVila()) treinamento.renderizar(g, t);
 
     // Mostra a ação contextual dentro do próprio mapa.
     const action = $('shop').hidden ? contextualAction() : null;
@@ -484,6 +532,7 @@ function frame(t) {
         g.fillText('+' + f.value, f.x + 5, f.y - a * 70 - 8);
     }
     g.globalAlpha = 1;
+    g.restore(); // Interface HTML fica fora da transformação da câmera.
     requestAnimationFrame(frame);
 }
 

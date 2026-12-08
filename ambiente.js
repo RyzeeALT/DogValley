@@ -45,7 +45,10 @@ const ambiente = (() => {
         }
         if (jogador.walk && t>=proximoPasso && estrada(jogador.x, jogador.y)) {
             poeira.push({x:jogador.x+aleatorio(-9,9),y:jogador.y,inicio:t});
-            proximoPasso=t+145;
+            if (jogador.run) {
+                poeira.push({x:jogador.x+aleatorio(-15,15),y:jogador.y+3,inicio:t});
+            }
+            proximoPasso=t+(jogador.run ? 75 : 145);
         }
         for(let i=poeira.length-1;i>=0;i--) {
             const f=poeira[i], a=(t-f.inicio)/380;
