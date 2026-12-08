@@ -19,16 +19,10 @@ const ambiente = (() => {
             vida:aleatorio(2300,4500),fase:aleatorio(0,6.28),rosa});
     }
     function fundo(ctx,t,dt,jogador,regiao) {
-        const { lampadas, mato, reflexos, estrada } = regiao;
+        const { lampadas, mato, estrada } = regiao;
         if (t >= proximaFolha) {
             criarFolha(t, regiao);
             proximaFolha = t + aleatorio(170,380);
-        }
-        // Pequenos reflexos que percorrem a superfície da água, fora da ponte.
-        for (let i=0;i<reflexos.length;i++) {
-            const [x,y] = reflexos[i];
-            ctx.globalAlpha = .12+.16*(1+Math.sin(t/550+i))/2;
-            pixel(ctx,x+Math.round(Math.sin(t/850+i)*10),y,12+(i%3)*5,3,'#b6f4ff');
         }
         // Brilho discreto das lanternas, sem modificar a arte original.
         for (const [x,y] of lampadas) {

@@ -6,8 +6,25 @@
 const C = document.querySelector('canvas');
 const g = C.getContext('2d');
 g.imageSmoothingEnabled = false;
-const W = C.width;
-const H = C.height;
+// Dimensões fixas do mundo. O canvas acompanha a proporção da janela.
+const W = 1448;
+const H = 1086;
+let telaCSS = { largura: 0, altura: 0 };
+
+function ajustarTela() {
+    const rect = C.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    if (rect.width === telaCSS.largura && rect.height === telaCSS.altura) return false;
+    telaCSS = { largura: rect.width, altura: rect.height };
+    // Limita o custo de renderização em monitores muito largos.
+    const escala = Math.min(1086 / rect.height, 3000 / rect.width);
+    C.width = Math.ceil(rect.width * escala);
+    C.height = Math.ceil(rect.height * escala);
+    g.imageSmoothingEnabled = false;
+    camera.configurar(C.width, C.height, W, H);
+    camera.acompanhar(p, W, H, 0, true);
+    return true;
+}
 const $ = id => document.getElementById(id);
 
 // Carregamento dos recursos gráficos
@@ -69,6 +86,8 @@ let keys = new Set();
 let effects = [];
 let last = null;
 let clock = 0;
+let transicao = null;
+const DURACAO_FADE = 260;
 
 // As colisões de cada região ficam em regioes.js.
 
@@ -93,9 +112,25 @@ function valid(x, y) {
     return x > 26 && x < W - 26 && y > 25 && y < H - 15
         && !regiao().agua(x, y)
         && !collidesWithDog(x, y)
-        && !regiao().colisoes.some(([a, b, w, h]) =>
+        && !(naVila() && lojaCenario.colide(x, y))
+        && !vegetacao.colisoes(regiaoAtual, regiao().colisoes).some(([a, b, w, h]) =>
             x > a - 12 && x < a + w + 12 && y > b - 10 && y < b + h + 8
         );
+}
+
+// Cães respeitam obstáculos, o jogador e os outros cães; não entram na ponte.
+function podePassear(cao, x, y, caes) {
+    if (x < 55 || x > W - 55 || y < 580 || y > 970 || regiao().agua(x, y)) return false;
+    if (vegetacao.colisoes(regiaoAtual, regiao().colisoes).some(([a,b,w,h]) =>
+        x > a - 34 && x < a + w + 34 && y > b - 18 && y < b + h + 36)) return false;
+    if (Math.hypot(x - p.x, y - p.y) < 110) return false;
+    if (caes.some(outro => outro !== cao && Math.hypot(x - outro.x, y - outro.y) < 82)) return false;
+    if (toySpots.some(spot => Math.hypot(x - spot.x, y - spot.y) < 48)) return false;
+    return true;
+}
+
+function dentroDaLoja() {
+    return naVila() && p.x > 390 && p.x < 1050 && p.y > 305 && p.y < 490;
 }
 
 // Salva o progresso e atualiza o diário de aventura.
@@ -195,6 +230,9 @@ $('reset').onclick = () => {
     kit = false;
     completed = 0;
     treinamento.carregar();
+    transicao = null;
+    interacoes.limpar(p, valid);
+    keys.clear();
     mission = null;
     save();
     $('status').textContent = 'Uma nova aventura começou!';
@@ -216,7 +254,10 @@ function positionWorldPrompt(action) {
     let anchorX = p.x;
     let anchorY = p.y - 80;
 
-    if (action.type === 'shop') {
+    if (action.anchor) {
+        anchorX = action.anchor.x - 32;
+        anchorY = action.anchor.y - 115;
+    } else if (action.type === 'shop') {
         anchorX = promptAnchors.shop.x + promptAnchors.shopOffset.x;
         anchorY = promptAnchors.shop.y + promptAnchors.shopOffset.y;
     } else if (action.type === 'training') {
@@ -237,8 +278,8 @@ function positionWorldPrompt(action) {
 
     const rect = C.getBoundingClientRect();
     const posicao = camera.tela(anchorX, anchorY);
-    const x = (posicao.x / W) * rect.width;
-    const y = (posicao.y / H) * rect.height;
+    const x = (posicao.x / C.width) * rect.width;
+    const y = (posicao.y / C.height) * rect.height;
 
     const maxX = rect.width - prompt.offsetWidth - 8;
     const maxY = rect.height - prompt.offsetHeight - 12;
@@ -254,7 +295,13 @@ function distance(target) {
 }
 
 function contextualAction() {
-    if (!naVila()) return treinamento.acao(p);
+    const objeto = interacoes.acao(p, regiaoAtual);
+    if (interacoes.bloqueado()) return objeto;
+    if (!naVila()) {
+        if (treinamento.ativo()) return treinamento.acao(p);
+        return objeto || treinamento.acao(p);
+    }
+    if (objeto) return objeto;
     if (nearCounter()) return { type: 'shop', label: 'Abrir Pet Shop' };
     if (mission) {
         const dog = pets[mission.dog];
@@ -273,10 +320,17 @@ function contextualAction() {
 }
 
 function interact() {
-    if (!$('shop').hidden) return;
+    if (!$('shop').hidden || transicao) return;
     const action = contextualAction();
     if (!action) return;
     switch (action.type) {
+        case 'sit':
+        case 'stand':
+        case 'sign':
+        case 'closeSign':
+            keys.clear();
+            $('status').textContent = interacoes.executar(action, p, clock, valid);
+            return;
         case 'training': {
             const mensagem = treinamento.comando(clock, p);
             if (mensagem) $('status').textContent = mensagem;
@@ -319,15 +373,20 @@ const movement = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', '
 
 addEventListener('keydown', e => {
     let k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    sons.iniciar();
+    if (!e.repeat && k === 'm') { sons.alternar(); return; }
+    if ($('shop').hidden && !e.repeat && k === 't') { clima.avancar(); return; }
+    if ($('shop').hidden && !e.repeat && k === 'r') { clima.alternarChuva(); return; }
     if (movement.includes(k)) {
         e.preventDefault();
-        if ($('shop').hidden && !e.repeat) {
+        if ($('shop').hidden && !interacoes.bloqueado() && !e.repeat) {
             keys.delete(k);
             keys.add(k);
         }
     }
-    if (k === 'Shift' && $('shop').hidden) keys.add('Shift');
+    if (k === 'Shift' && $('shop').hidden && !interacoes.bloqueado()) keys.add('Shift');
     if (k === 'Escape') {
+        if (interacoes.fechar(p, clock, valid)) { keys.clear(); return; }
         closeShop();
         if (treinamento.ativo()) {
             treinamento.cancelar();
@@ -342,11 +401,12 @@ addEventListener('keyup', e => {
 });
 
 addEventListener('blur', () => keys.clear());
+addEventListener('pointerdown', () => sons.iniciar());
 
 document.querySelectorAll('[data-key]').forEach(b => {
     b.onpointerdown = e => {
         b.setPointerCapture(e.pointerId);
-        if ($('shop').hidden) keys.add(b.dataset.key);
+        if ($('shop').hidden && !interacoes.bloqueado()) keys.add(b.dataset.key);
     };
     b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => {
         keys.delete(b.dataset.key);
@@ -363,44 +423,67 @@ function draw(i, x, y, w, h) {
 // Troca de região ao caminhar até uma saída. Conserva a coordenada X na ponte.
 // Os efeitos de uma região não vazam para a próxima.
 function verificarTransicao(dy) {
+    if (transicao) return false;
     for (const saida of regiao().saidas) {
         if (p.x < saida.xMin || p.x > saida.xMax) continue;
         const atravessando = saida.direcao === 'sul'
             ? dy > 0 && p.y >= saida.limite
             : dy < 0 && p.y <= saida.limite;
         if (!atravessando) continue;
-
         const imagem = imagensRegioes[saida.destino];
         if (!imagem.complete || !imagem.naturalWidth) {
             $('status').textContent = 'A próxima região ainda não carregou.';
             return false;
         }
-        treinamento.cancelar();
-        regiaoAtual = saida.destino;
-        p.y = saida.chegadaY;
-        p.walkTime = 0;
-        effects = [];
-        ambiente.limpar();
+        transicao = { saida, inicio: clock, trocou: false };
         $('worldPrompt').hidden = true;
-        $('status').textContent = naVila()
-            ? 'Vila Central · Bem-vindo de volta!' 
-            : 'Campo do Sul · Explore o parque e volte pela ponte.';
         return true;
     }
     return false;
 }
 
+function atualizarTransicao(t) {
+    if (!transicao) return false;
+    const elapsed = t - transicao.inicio;
+    if (!transicao.trocou && elapsed >= DURACAO_FADE) {
+        treinamento.cancelar();
+        regiaoAtual = transicao.saida.destino;
+        p.y = transicao.saida.chegadaY;
+        p.walkTime = 0;
+        effects = [];
+        ambiente.limpar(); clima.limpar();
+        transicao.trocou = true;
+        $('status').textContent = naVila() ? 'Vila Central · Bem-vindo de volta!' : 'Campo do Sul · Explore o parque!';
+        camera.acompanhar(p, W, H, 0, true);
+    }
+    if (elapsed >= DURACAO_FADE * 2) transicao = null;
+    return true;
+}
+
+function desenharTransicao(t) {
+    if (!transicao) return;
+    const f = (t - transicao.inicio) / DURACAO_FADE;
+    g.save(); g.globalAlpha = Math.max(0, Math.min(1, f <= 1 ? f : 2 - f));
+    g.fillStyle = '#17251d'; g.fillRect(0, 0, C.width, C.height); g.restore();
+}
+
 // Loop principal: movimento, animações e efeitos.
 function frame(t) {
+    ajustarTela();
     const dt = last === null ? 0 : Math.min((t - last) / 1000, 0.05);
     last = t;
     clock = t;
+    clima.atualizar(dt);
+    polimento.atualizar(dt, clima.intensidade());
+    atualizarTransicao(t);
+    const abrigado = (x, y) => naVila() && lojaCenario.abrigado(x, y);
+    clima.atualizarChuva(dt, W, H, regiaoAtual, abrigado);
 
     // Movimento do jogador.
     let dx = +(keys.has('d') || keys.has('ArrowRight')) - +(keys.has('a') || keys.has('ArrowLeft'));
     let dy = +(keys.has('s') || keys.has('ArrowDown')) - +(keys.has('w') || keys.has('ArrowUp'));
     // Movimento cardinal: a última tecla pressionada define a direção.
-    if (!$('shop').hidden) {
+    if (!$('shop').hidden || interacoes.bloqueado() || transicao) {
         dx = 0;
         dy = 0;
     }
@@ -423,9 +506,10 @@ function frame(t) {
             if (valid(p.x, p.y + vy)) p.y += vy;
         }
     }
+    interacoes.atualizar(p, t);
     const mudouRegiao = verificarTransicao(dy);
     const estavaCorrendo = p.run;
-    p.walk = !mudouRegiao && (p.x !== oldX || p.y !== oldY);
+    p.walk = !mudouRegiao && !interacoes.bloqueado() && (dx || dy) !== 0 && (p.x !== oldX || p.y !== oldY);
     p.run = Boolean(p.walk && correndo);
     p.walkTime = p.walk ? (estavaCorrendo === p.run ? p.walkTime + dt * 1000 : 0) : 0;
     camera.acompanhar(p, W, H, dt, mudouRegiao || dt === 0);
@@ -442,8 +526,15 @@ function frame(t) {
         }
     }
 
+    const cachorrosVisiveis = naVila() ? pets : [treinamento.cao];
+    vida.atualizar(cachorrosVisiveis, p, t, dt, podePassear, treinamento.ativo() ? treinamento.cao : null, clima.intensidade());
+    const poses = new Map(cachorrosVisiveis.map(d => [d, vida.pose(d, t, dogs, d === treinamento.cao && treinamento.ativo())]));
+    sons.atualizar(p, regiaoAtual, regiao().ambiente.estrada, t, clima.intensidade(), clima.noite(), dentroDaLoja());
+
+    if (polimento.consumirTrovao()) sons.trovao(dentroDaLoja());
+
     // Renderização do mapa.
-    g.clearRect(0, 0, W, H);
+    g.clearRect(0, 0, C.width, C.height);
     camera.iniciar(g);
     const map = imagensRegioes[regiaoAtual];
     if (map.complete && map.naturalWidth) {
@@ -453,7 +544,17 @@ function frame(t) {
         g.fillRect(0, 0, W, H);
     }
 
+    vegetacao.fundo(g, regiaoAtual);
+    aguaAnimada.desenhar(g, t, regiaoAtual, W, H, clima.noite(), clima.intensidade(), polimento.brilhoRaio());
+    polimento.pocas(g, regiaoAtual, t, clima.intensidade(), clima.noite());
+    const sol = clima.sol();
+    for (const arvore of vegetacao.pontos(regiaoAtual)) {
+        iluminacao.projetada(g, arvore.x, arvore.y, arvore.w*.55, arvore.h, sol, clima.noite(), clima.intensidade());
+    }
+    clima.rastros(g, p, regiao().ambiente.estrada, t);
     ambiente.fundo(g, t, dt, p, regiao().ambiente);
+    clima.desenharImpactos(g);
+    if (naVila()) lojaCenario.desenhar(g, map, t, clima.noite());
 
     // Brinquedo perdido: marcador e sprite são desenhados no chão.
     if (naVila() && mission && mission.stage === 'search') {
@@ -465,45 +566,60 @@ function frame(t) {
     }
 
     // Sombras de contato no chão, antes dos sprites.
-    const cachorrosVisiveis = naVila() ? pets : [treinamento.cao];
     for (const d of cachorrosVisiveis) {
-        const salto = d === treinamento.cao ? d.salto : d.happy !== undefined && t - d.happy < 350
-            ? Math.sin((t - d.happy) / 350 * Math.PI) * 17
-            : 0;
-        iluminacao.sombra(g, d.x, d.y, 52, salto);
+        iluminacao.projetada(g,d.x,d.y,52,60,sol,clima.noite(),clima.intensidade());
+        iluminacao.sombra(g, d.x, d.y, 52, poses.get(d).salto);
     }
-    iluminacao.sombra(g, p.x, p.y, 44);
+    const poseDescanso = interacoes.pose(t);
+    if (!poseDescanso?.sentado) {
+        if (!dentroDaLoja()) iluminacao.projetada(g,p.x,p.y,44,90,sol,clima.noite(),clima.intensidade());
+        iluminacao.sombra(g, p.x, p.y, 44);
+    }
 
-    // Renderização dos personagens por profundidade.
+    // Árvores e personagens são ordenados pelos pés/tronco, permitindo oclusão.
     let actors = [
+        ...vegetacao.atores(g, regiaoAtual, t, clima.intensidade()),
         ...cachorrosVisiveis.map(d => ({
             y: d.y,
             render: () => {
-                const hop = d === treinamento.cao ? d.salto : d.happy !== undefined && t - d.happy < 350
-                    ? Math.sin((t - d.happy) / 350 * Math.PI) * 17
-                    : 0;
-                draw(dogs[d.t][d.dir][d.walk ? Math.floor(t / 100) % 4 : 0], d.x, d.y - hop, 76, 80);
+                const pose = poses.get(d);
+                const tremor = pose.sacudindo ? Math.round(Math.sin(t/23)*3) : 0;
+                draw(pose.img, d.x+tremor, d.y - pose.salto, 76, pose.altura);
+                if (pose.molhado > .25) {
+                    g.save();g.globalAlpha = pose.molhado*.52;
+                    g.fillStyle='#b8dbe7';
+                    g.fillRect(Math.round(d.x-13+tremor),Math.round(d.y-pose.altura*.63),2,4);
+                    g.fillRect(Math.round(d.x+18+tremor),Math.round(d.y-pose.altura*.48),2,3);g.restore();
+                }
+                vida.simbolo(g, d, pose, t);
             }
         })),
         {
             y: p.y,
             render: () => {
+                if (poseDescanso) {
+                    const sprite = poseDescanso.sentado && poseDescanso.sprite.naturalWidth ? poseDescanso.sprite : player[0][0];
+                    draw(sprite, p.x, p.y, 72, poseDescanso.altura);
+                    return;
+                }
                 const indice = p.walk ? Math.floor(p.walkTime / (p.run ? 85 : 145)) % 4 : [0, 0, 0, 2][p.dir];
                 const sprite = p.run && runningPlayer[p.dir][indice].naturalWidth
                     ? runningPlayer[p.dir][indice] : player[p.dir][indice];
-                draw(sprite, p.x, p.y, 72, 90);
+                draw(sprite, p.x, p.y, 72, p.walk ? 90 : 90 + Math.round(Math.sin(t / 520) * 2));
             }
         }
     ];
     actors.sort((a, b) => a.y - b.y).forEach(a => a.render());
 
     ambiente.frente(g, t, dt);
-    iluminacao.aplicar(g, t, W, H, regiao().ambiente.lampadas);
+    iluminacao.aplicar(g, t, W, H, regiao().ambiente.lampadas, clima.noite(), clima.intensidade(), naVila() ? lojaCenario.lampadas : null, polimento.brilhoRaio(), naVila() ? lojaCenario.janelas : []);
+    polimento.insetos(g, regiaoAtual, t, clima.intensidade(), clima.noite());
+    clima.desenharChuva(g, abrigado);
 
     if (!naVila()) treinamento.renderizar(g, t);
 
     // Mostra a ação contextual dentro do próprio mapa.
-    const action = $('shop').hidden ? contextualAction() : null;
+    const action = $('shop').hidden && !transicao ? contextualAction() : null;
     positionWorldPrompt(action);
 
     // Sinal discreto sobre o cachorro que aguarda uma entrega.
@@ -533,6 +649,15 @@ function frame(t) {
     }
     g.globalAlpha = 1;
     g.restore(); // Interface HTML fica fora da transformação da câmera.
+    desenharTransicao(t);
+    // HUD e placas usam pixels CSS, independentemente do zoom e da proporção.
+    if (telaCSS.largura && telaCSS.altura) {
+        g.save();
+        g.scale(C.width / telaCSS.largura, C.height / telaCSS.altura);
+        if (!transicao) clima.hud(g, telaCSS.largura, telaCSS.altura, sons.ativo());
+        interacoes.desenharPlaca(g, telaCSS.largura, telaCSS.altura);
+        g.restore();
+    }
     requestAnimationFrame(frame);
 }
 

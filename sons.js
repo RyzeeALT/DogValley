@@ -1,0 +1,101 @@
+// Áudio procedural Web Audio: nenhuma biblioteca ou arquivo externo.
+// O navegador só libera áudio após uma interação real do jogador.
+const sons = (() => {
+    let ac = null, master = null, agua = null, chuva = null, ligado = true;
+    let ultimoPasso = 0, proximoPassaro = 0;
+    let exterior = null, volumeExterior = null, proximaNota = 0, nota = 0, tema = "dia";
+    function ruido(segundos) {
+        const b = ac.createBuffer(1, Math.floor(ac.sampleRate * segundos), ac.sampleRate);
+        const a = b.getChannelData(0);
+        for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+        return b;
+    }
+    function camada(freq, tipo) {
+        const fonte = ac.createBufferSource(); fonte.buffer = ruido(3); fonte.loop = true;
+        const filtro = ac.createBiquadFilter(); filtro.type = tipo; filtro.frequency.value = freq;
+        const volume = ac.createGain(); volume.gain.value = 0;
+        fonte.connect(filtro); filtro.connect(volume); volume.connect(exterior || master); fonte.start();
+        return volume;
+    }
+    function iniciar() {
+        try {
+            if (!ac) {
+                const Audio = window.AudioContext || window.webkitAudioContext;
+                if (!Audio) return;
+                ac = new Audio(); master = ac.createGain(); master.gain.value = ligado ? .48 : 0; master.connect(ac.destination);
+                exterior = ac.createBiquadFilter(); exterior.type='lowpass'; exterior.frequency.value=5000;
+                volumeExterior=ac.createGain(); volumeExterior.gain.value=1;
+                exterior.connect(volumeExterior);volumeExterior.connect(master);
+                agua = camada(650, 'lowpass'); chuva = camada(1750, 'lowpass');
+            }
+            if (ac.state === 'suspended') ac.resume().catch(() => {});
+        } catch {} // Ausência de áudio não impede o jogo.
+    }
+    function alternar() {
+        ligado = !ligado;
+        if (ligado) iniciar();
+        if (master) master.gain.setTargetAtTime(ligado ? .48 : 0, ac.currentTime, .05);
+        return ligado;
+    }
+    function passo(terra, corrida) {
+        const fonte = ac.createBufferSource(); fonte.buffer = ruido(.13);
+        const filtro = ac.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = terra ? 780 : 420;
+        const v = ac.createGain(), t = ac.currentTime;
+        v.gain.setValueAtTime(corrida ? .15 : .085, t); v.gain.exponentialRampToValueAtTime(.001, t + .10);
+        fonte.connect(filtro); filtro.connect(v); v.connect(master); fonte.start(); fonte.stop(t + .13);
+    }
+    function passaro() {
+        const t = ac.currentTime;
+        for (let i = 0; i < 2; i++) {
+            const o = ac.createOscillator(), v = ac.createGain(), s = t + i * .16;
+            o.type = 'sine'; o.frequency.setValueAtTime(1100 + i * 200, s); o.frequency.exponentialRampToValueAtTime(1900 + i * 150, s + .09);
+            v.gain.setValueAtTime(.001, s); v.gain.linearRampToValueAtTime(.025, s + .025); v.gain.exponentialRampToValueAtTime(.001, s + .12);
+            o.connect(v); v.connect(exterior || master); o.start(s); o.stop(s + .14);
+        }
+    }
+    // Três temas originais, sintetizados em tempo real com notas suaves de videogame.
+    const temas = {
+        dia: [60,64,67,72,67,64,62,65,69,74,69,65,57,60,64,69],
+        noite: [57,60,64,69,64,60,55,59,62,67,62,59,53,57,60,65],
+        chuva: [62,65,69,72,69,65,60,64,67,71,67,64,58,62,65,69]
+    };
+    function tom(midi, dur, intensidade, inicio, tipo='sine') {
+        const o=ac.createOscillator(),v=ac.createGain();o.type=tipo;
+        o.frequency.value=440*2**((midi-69)/12);
+        v.gain.setValueAtTime(.0001,inicio);v.gain.linearRampToValueAtTime(intensidade,inicio+.04);
+        v.gain.exponentialRampToValueAtTime(.0001,inicio+dur);
+        o.connect(v);v.connect(master);o.start(inicio);o.stop(inicio+dur+.02);
+    }
+    function musica(molhado,noite) {
+        const novo=molhado>.55?'chuva':noite>.55?'noite':'dia';
+        if(novo!==tema) { tema=novo;nota=0; }
+        const t=ac.currentTime;
+        if(t<proximaNota) return;
+        const melodia=temas[tema], dur=tema==='dia'?.42:tema==='noite'?.72:.58;
+        const midi=melodia[nota%melodia.length];
+        tom(midi,dur*1.5,.022,t,'triangle');
+        if(nota%4===0) tom(midi-12,dur*3.3,.018,t,'sine');
+        nota++;proximaNota=t+dur;
+    }
+    function trovao(dentro=false) {
+        if(!ac || !ligado || ac.state!=='running') return;
+        const fonte=ac.createBufferSource();fonte.buffer=ruido(2.6);
+        const filtro=ac.createBiquadFilter();filtro.type='lowpass';filtro.frequency.value=270;
+        const v=ac.createGain(),t=ac.currentTime;
+        v.gain.setValueAtTime(.001,t);v.gain.linearRampToValueAtTime(dentro?.12:.27,t+.16);
+        v.gain.exponentialRampToValueAtTime(.001,t+2.4);
+        fonte.connect(filtro);filtro.connect(v);v.connect(exterior||master);fonte.start();fonte.stop(t+2.6);
+    }
+    function atualizar(p, id, estrada, t, molhado, noite, dentro) {
+        if (!ac || !master || !agua || !chuva || !ligado || ac.state !== 'running') return;
+        exterior.frequency.setTargetAtTime(dentro?420:5000,ac.currentTime,.15);
+        volumeExterior.gain.setTargetAtTime(dentro?.40:1,ac.currentTime,.2);
+        musica(molhado,noite);
+        const dist = id === 'vila' ? Math.abs(1045 - p.y) : Math.min(Math.abs(p.y - 38), Math.hypot(p.x - 370, p.y - 675));
+        agua.gain.setTargetAtTime(dentro ? 0 : .065 * Math.max(0, 1 - dist / 380), ac.currentTime, .2);
+        chuva.gain.setTargetAtTime(molhado * (dentro ? .025 : .10), ac.currentTime, .2);
+        if (p.walk && t - ultimoPasso > (p.run ? 135 : 240)) { passo(estrada(p.x, p.y), p.run); ultimoPasso = t; }
+        if (!dentro && noite < .6 && molhado < .2 && t > proximoPassaro) { passaro(); proximoPassaro = t + 4000 + Math.random() * 7000; }
+    }
+    return { iniciar, alternar, atualizar, trovao, ativo: () => ligado };
+})();

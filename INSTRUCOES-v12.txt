@@ -1,0 +1,17 @@
+DOGVALLEY v0.12 — Polimento do mundo
+
+Atualização incremental sobre a versão 0.11. Extraia este ZIP na raiz do projeto (feature/mapa), sobrescrevendo os arquivos com o mesmo nome. Mantenha todos os demais arquivos e assets da v0.11.
+
+Se o index.html já tiver sido alterado pelo responsável pelos menus, NÃO sobrescreva o HTML dele: acrescente estas quatro importações imediatamente antes de game.js (após as importações da v0.11):
+    <script src="vegetacao.js"></script>
+    <script src="vida.js"></script>
+    <script src="clima.js"></script>
+    <script src="sons.js"></script>
+
+Controles: WASD/setas, Shift para correr, E para interagir, Esc para fechar/levantar. M alterna áudio, T adianta 6 horas de jogo, R alterna chuva (atalhos de teste). O som inicia após o primeiro clique ou tecla, conforme regras do navegador. Dia de jogo: 4 minutos reais de simulação; chuva automática intercalada com períodos secos. Os atalhos não alteram moedas, missões nem XP.
+
+Novidades: 19 árvores separadas do cenário (11 vila e 8 campo), balanço individual, oclusão por profundidade e colisão no tronco; respiração do jogador; cães passeando, sentando, dormindo e reagindo; Max descansa quando não está treinando, e permanece no cercado. Pegadas temporárias na estrada; sons procedurais de passos, água, pássaros e chuva; iluminação dia/noite; transições com fade em ambas as direções. As outras árvores continuam estáticas.
+
+Não altera style.css, os mapas originais, os sprites anteriores ou os menus. A chave de salvamento da v0.11 continua igual. Tempo, clima e posições dos cães reiniciam ao recarregar; moedas, missão e treinamento continuam salvos.
+
+Validação: sintaxe JS e testes de lógica em Node (DOM/Canvas simulados). O navegador bloqueou a abertura local; alinhamento visual, desempenho e áudio precisam de teste real. As poses de repouso foram derivadas da arte original e as máscaras das árvores são aproximações.
