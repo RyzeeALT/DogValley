@@ -1,4 +1,4 @@
-// DogValley — Protótipo 0.7
+// DogValley — expansão do Campo do Sul
 // Lógica do jogo e renderização no Canvas.
 
 
@@ -16,7 +16,12 @@ const load = src => {
     i.src = 'assets/' + src + '.png';
     return i;
 };
-const map = load('map');
+const imagensRegioes = Object.fromEntries(
+    Object.entries(regioes).map(([id, regiao]) => [id, load(regiao.imagem)])
+);
+let regiaoAtual = 'vila';
+const regiao = () => regioes[regiaoAtual];
+const naVila = () => regiaoAtual === 'vila';
 const player = Array.from({ length: 4 }, (_, r) => Array.from({ length: 4 }, (_, c) => load(`player_${r}_${c}`)));
 const dogs = Array.from({ length: 2 }, (_, t) => Array.from({ length: 4 }, (_, r) => Array.from({ length: 4 }, (_, c) => load(`dog_${r}_${c + t * 4}`))));
 const coins = Array.from({ length: 4 }, (_, c) => load(`coin_0_${c}`));
@@ -63,63 +68,13 @@ let effects = [];
 let last = null;
 let clock = 0;
 
-// Áreas de colisão do mapa
-const rects = [
-    // Pet Shop: paredes, entrada livre e móveis (coordenadas do mapa).
-    [350, 35, 730, 270],  // Fachada e prateleiras ao fundo
-    [380, 305, 35, 245], // Parede esquerda
-    [1020, 305, 45, 245], // Parede direita
-    [390, 490, 270, 60], // Parede frontal esquerda
-    [770, 490, 280, 60], // Parede frontal direita
-    [435, 355, 195, 65], // Balcão de atendimento
-    [430, 432, 180, 60], // Vitrine esquerda
-    [795, 350, 95, 82], // Mesa de acessórios
-    [905, 345, 120, 140], // Estante direita
-    [22, 0, 152, 165],
-    [260, 0, 145, 120],
-    [935, 0, 150, 100],
-    [1170, 10, 160, 175],
-    [1300, 95, 148, 160],
-    [132, 105, 155, 160],
-    [22, 250, 150, 160],
-    [1030, 250, 150, 160],
-    [1020, 495, 150, 140],
-    [65, 450, 125, 120],
-    [385, 825, 130, 65],
-    [925, 825, 130, 65],
-    [0, 825, 135, 150],
-    [1265, 810, 180, 170],
-    [30, 420, 285, 20],
-    [30, 420, 18, 245],
-    [290, 420, 20, 245],
-    [30, 645, 280, 20],
-    [1220, 277, 200, 20],
-    [1395, 277, 20, 220],
-    [1175, 475, 240, 20],
-    [145, 955, 355, 20],
-    [940, 955, 355, 20],
-    // Placas e seus suportes, medidos na imagem original.
-    [84, 615, 94, 91],  // Placa de osso à esquerda
-    [1024, 636, 88, 74], // Placa de pata à direita
-    // Postes de luz: toda a estrutura visível, sem incluir o halo.
-    [466, 588, 68, 120], // Praça, esquerda
-    [916, 588, 70, 120], // Praça, direita
-    [558, 872, 68, 118], // Ponte, esquerda
-    [812, 872, 68, 118], // Ponte, direita
-    [624, 454, 48, 89],  // Entrada da loja, esquerda
-    [772, 454, 48, 89],  // Entrada da loja, direita
-    // Vasos e pedras do cenário.
-    [600, 510, 37, 57],
-    [800, 510, 37, 57],
-    [1143, 192, 65, 50],
-    [1348, 606, 68, 58],
-    [1226, 1020, 62, 48]
-];
+// As colisões de cada região ficam em regioes.js.
+
 
 // Cachorros ocupam espaço no chão, inclusive durante a animação de carinho.
 // A caixa acompanha a posição de cada cachorro, não o salto visual.
 function collidesWithDog(x, y) {
-    return pets.some(dog => {
+    return naVila() && pets.some(dog => {
         const halfWidth = dog.dir === 1 || dog.dir === 2 ? 32 : 26;
         const top = dog.y - 35;
         const bottom = dog.y + 4;
@@ -133,9 +88,9 @@ function collidesWithDog(x, y) {
 // Verifica se uma posição é acessível.
 function valid(x, y) {
     return x > 26 && x < W - 26 && y > 25 && y < H - 15
-        && !(y > 1005 && (x < 650 || x > 798))
+        && !regiao().agua(x, y)
         && !collidesWithDog(x, y)
-        && !rects.some(([a, b, w, h]) =>
+        && !regiao().colisoes.some(([a, b, w, h]) =>
             x > a - 12 && x < a + w + 12 && y > b - 10 && y < b + h + 8
         );
 }
@@ -174,7 +129,7 @@ const products = [
 ];
 
 function nearCounter() {
-    return p.x >= 643 && p.x <= 755 && p.y >= 325 && p.y <= 445;
+    return naVila() && p.x >= 643 && p.x <= 755 && p.y >= 325 && p.y <= 445;
 }
 
 function updateShop() {
@@ -291,6 +246,7 @@ function distance(target) {
 }
 
 function contextualAction() {
+    if (!naVila()) return null;
     if (nearCounter()) return { type: 'shop', label: 'Abrir Pet Shop' };
     if (mission) {
         const dog = pets[mission.dog];
@@ -384,6 +340,35 @@ function draw(i, x, y, w, h) {
     }
 }
 
+// Troca de região ao caminhar até uma saída. Conserva a coordenada X na ponte.
+// Os efeitos de uma região não vazam para a próxima.
+function verificarTransicao(dy) {
+    for (const saida of regiao().saidas) {
+        if (p.x < saida.xMin || p.x > saida.xMax) continue;
+        const atravessando = saida.direcao === 'sul'
+            ? dy > 0 && p.y >= saida.limite
+            : dy < 0 && p.y <= saida.limite;
+        if (!atravessando) continue;
+
+        const imagem = imagensRegioes[saida.destino];
+        if (!imagem.complete || !imagem.naturalWidth) {
+            $('status').textContent = 'A próxima região ainda não carregou.';
+            return false;
+        }
+        regiaoAtual = saida.destino;
+        p.y = saida.chegadaY;
+        p.walkTime = 0;
+        effects = [];
+        ambiente.limpar();
+        $('worldPrompt').hidden = true;
+        $('status').textContent = naVila()
+            ? 'Vila Central · Bem-vindo de volta!' 
+            : 'Campo do Sul · Explore o parque e volte pela ponte.';
+        return true;
+    }
+    return false;
+}
+
 // Loop principal: movimento, animações e efeitos.
 function frame(t) {
     const dt = last === null ? 0 : Math.min((t - last) / 1000, 0.05);
@@ -413,11 +398,13 @@ function frame(t) {
         if (valid(p.x + vx, p.y)) p.x += vx;
         if (valid(p.x, p.y + vy)) p.y += vy;
     }
+    verificarTransicao(dy);
     p.walk = p.x !== oldX || p.y !== oldY;
     p.walkTime = p.walk ? p.walkTime + dt * 1000 : 0;
 
     // Renderização do mapa.
     g.clearRect(0, 0, W, H);
+    const map = imagensRegioes[regiaoAtual];
     if (map.complete && map.naturalWidth) {
         g.drawImage(map, 0, 0, W, H);
     } else {
@@ -425,10 +412,10 @@ function frame(t) {
         g.fillRect(0, 0, W, H);
     }
 
-    ambiente.fundo(g, t, dt, p);
+    ambiente.fundo(g, t, dt, p, regiao().ambiente);
 
     // Brinquedo perdido: marcador e sprite são desenhados no chão.
-    if (mission && mission.stage === 'search') {
+    if (naVila() && mission && mission.stage === 'search') {
         const spot = toySpots[mission.spot];
         iluminacao.sombra(g, spot.x, spot.y, 25);
         draw(toyImage, spot.x, spot.y - 3, 34, 34);
@@ -437,7 +424,8 @@ function frame(t) {
     }
 
     // Sombras de contato no chão, antes dos sprites.
-    for (const d of pets) {
+    const cachorrosVisiveis = naVila() ? pets : [];
+    for (const d of cachorrosVisiveis) {
         const salto = d.happy !== undefined && t - d.happy < 350
             ? Math.sin((t - d.happy) / 350 * Math.PI) * 17
             : 0;
@@ -447,7 +435,7 @@ function frame(t) {
 
     // Renderização dos personagens por profundidade.
     let actors = [
-        ...pets.map(d => ({
+        ...cachorrosVisiveis.map(d => ({
             y: d.y,
             render: () => {
                 let hop = d.happy !== undefined && t - d.happy < 350
@@ -464,14 +452,14 @@ function frame(t) {
     actors.sort((a, b) => a.y - b.y).forEach(a => a.render());
 
     ambiente.frente(g, t, dt);
-    iluminacao.aplicar(g, t, W, H);
+    iluminacao.aplicar(g, t, W, H, regiao().ambiente.lampadas);
 
     // Mostra a ação contextual dentro do próprio mapa.
     const action = $('shop').hidden ? contextualAction() : null;
     positionWorldPrompt(action);
 
     // Sinal discreto sobre o cachorro que aguarda uma entrega.
-    if (mission && mission.stage === 'return') {
+    if (naVila() && mission && mission.stage === 'return') {
         const dog = pets[mission.dog];
         g.font = 'bold 23px monospace';
         g.textAlign = 'center';

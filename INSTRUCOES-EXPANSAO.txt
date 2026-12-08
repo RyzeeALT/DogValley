@@ -1,0 +1,9 @@
+DOGVALLEY — EXPANSÃO DO CAMPO DO SUL
+
+1. Na sua branch feature/mapa, copie game.js, ambiente.js, iluminacao.js e regioes.js para a pasta do jogo.
+2. Copie assets/maps/campo_sul.png para assets/maps/ (crie a pasta se necessário). Não apague os assets existentes.
+3. No index.html, adicione <script src="regioes.js"></script> imediatamente antes do script game.js. Há uma cópia do index.html original com essa única alteração neste pacote. Se seu amigo já tiver alterado o HTML, prefira a inserção manual.
+4. Abra o index.html. Ande para baixo, atravesse a ponte e continue até entrar no Campo do Sul. Para voltar, caminhe para cima pela ponte.
+5. As missões e a loja da vila continuam disponíveis; o Campo do Sul é uma região de exploração, sem novas missões por enquanto.
+
+Não há alteração de CSS, menus, sprites ou do mapa original. A chave de salvamento permanece dogvalley-v08. Ao recarregar a página, o jogador reaparece na vila, como antes. Não há câmera dinâmica nesta expansão: cada região ocupa o canvas existente. Corrida com Shift não foi implementada nesta etapa.

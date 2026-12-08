@@ -4,7 +4,6 @@ const iluminacao = (() => {
     camada.width = 362;
     camada.height = 272;
     const luz = camada.getContext('2d');
-    const lanternas = [[516,630],[934,630],[609,918],[830,918],[646,493],[794,493]];
 
     // Sombra de contato em degraus de pixels, ancorada no chão.
     function sombra(ctx, x, y, largura, salto = 0) {
@@ -22,7 +21,7 @@ const iluminacao = (() => {
         ctx.restore();
     }
 
-    function aplicar(ctx, tempo, largura, altura) {
+    function aplicar(ctx, tempo, largura, altura, lanternas = []) {
         luz.clearRect(0, 0, camada.width, camada.height);
         // Luz quente do dia, com uma vinheta muito discreta.
         const ambiente = luz.createLinearGradient(0, 0, 362, 272);
