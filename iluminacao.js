@@ -25,12 +25,14 @@ const iluminacao = (() => {
     function projetada(ctx, x, y, largura, altura, sol, noite, chuva) {
         const opacidade = (1-noite)*(1-chuva*.75)*.16;
         if (opacidade < .01 || sol.altura <= 0) return;
-        const tamanho = Math.min(altura*.60, altura*(.12+(1-sol.altura)*.50));
-        const dx = sol.x*tamanho, dy = tamanho*.42;
-        ctx.save(); ctx.globalAlpha = opacidade;ctx.fillStyle='#27372b';
-        ctx.beginPath();ctx.moveTo(x-largura*.35,y);ctx.lineTo(x+largura*.35,y);
-        ctx.lineTo(Math.round(x+dx+largura*.24),Math.round(y+dy));
-        ctx.lineTo(Math.round(x+dx-largura*.24),Math.round(y+dy));ctx.closePath();ctx.fill();ctx.restore();
+        const tamanho = Math.min(altura*.50, altura*(.06+(1-sol.altura)*.44));
+        const dx = -sol.x*tamanho, dy = tamanho*.32;
+        // Sombra contínua no chão: segmentos pixelados, não um trapézio solto.
+        ctx.save();ctx.fillStyle='#283b29';ctx.globalAlpha=opacidade*.65;
+        const snap=v=>Math.round(v/4)*4;
+        ctx.beginPath();
+        for(let i=0;i<=10;i++){const f=i/10,cx=snap(x+dx*f),cy=snap(y+dy*f),w=Math.max(8,snap(largura*(.28+.24*Math.sin(Math.PI*f))*(1-f*.6)));ctx.rect(cx-w/2,cy-6,w,12);}
+        ctx.fill();ctx.restore();
     }
 
     function aplicar(ctx, tempo, largura, altura, lanternas = [], noite = 0, chuva = 0, interior = null, raio = 0, janelas = []) {

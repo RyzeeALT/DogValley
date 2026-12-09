@@ -37,7 +37,7 @@ const $ = id => document.getElementById(id);
 // Carregamento dos recursos gráficos
 const load = src => {
     const i = new Image();
-    i.src = 'assets/' + src + '.png';
+    i.src = 'assets/' + src + '.png?v=262';
     return i;
 };
 const imagensRegioes = Object.fromEntries(
@@ -55,6 +55,7 @@ const coins = Array.from({ length: 4 }, (_, c) => load(`coin_0_${c}`));
 
 // O progresso é carregado apenas quando um slot é escolhido.
 let balance = 0;
+let mapOwned = false;
 let treats = 0;
 let kit = false;
 let ball = false;
@@ -92,16 +93,20 @@ function caesDaRegiao(){
     return presentes;
 }
 // O companheiro não bloqueia o jogador: evita aprisionar os dois em pontes e portas.
+function rectsRegiao(id) {
+    return id==='casa' ? casaVisual.colisoes() : vegetacao.colisoes(id,regioes[id].colisoes);
+}
 function colisaoEstatica(id,x,y) {
     const r=regioes[id];
     return x>26 && x<W-26 && y>25 && y<H-15 && !r.agua(x,y)
         && !(id==='vila' && lojaCenario.colide(x,y))
-        && !vegetacao.colisoes(id,r.colisoes).some(([a,b,w,h])=>x>a-12&&x<a+w+12&&y>b-10&&y<b+h+8);
+        && !rectsRegiao(id).some(([a,b,w,h])=>x>a-12&&x<a+w+12&&y>b-10&&y<b+h+8);
 }
 function livreCompanheiro(x,y){
     return colisaoEstatica(regiaoAtual,x,y)
         && !caesDaRegiao().some(d=>d!==caoAtivo() && Math.hypot(x-d.x,y-d.y)<42);
 }
+function mandarParaCasa(d){festivalVisitors.delete(d.id);vida.limpar([d]);caesCasa.send(d,pets,(x,y)=>colisaoEstatica('casa',x,y));}
 function reposicionarCompanheiro(){const d=caoAtivo();if(d)companheiros.posicionar(d,p,livreCompanheiro);}
 function dogAction(i,acao){
     if(!Number.isInteger(i)||!pets[i])return 'Escolha um cachorro.';
@@ -116,16 +121,16 @@ function dogAction(i,acao){
         if(acao==='seguir'&&ativo!==i&&!perto)return 'Encontre esse amigo na região onde vive para levá-lo junto.';
         if(acao==='dispensar'&&ativo!==i)return 'Este cachorro já está em sua região.';
         if((ativo!==null&&ativo!==i)||acao==='dispensar'){
-            const anterior=pets[ativo];if(anterior){Object.assign(anterior,origensCaes[ativo]);vida.limpar([anterior]);}
+            const anterior=pets[ativo];if(anterior)mandarParaCasa(anterior);
         }
-        companheiros.selecionar(acao==='seguir'?i:null);reposicionarCompanheiro();save();
-        return acao==='seguir'?`${d.name} está acompanhando você!`:`${d.name} voltou para sua região.`;
+        companheiros.selecionar(acao==='seguir'?i:null);if(acao==='seguir')caesCasa.release(d);reposicionarCompanheiro();save();
+        return acao==='seguir'?`${d.name} está acompanhando você!`:`${d.name} foi descansar na sua casa.`;
     }
     if(!perto)return 'Aproxime-se deste cachorro primeiro.';
     if(acao==='adotar'){
         if(mission?.dog===i)return 'Devolva o brinquedo antes de adotar.';
         if(!companheiros.adotar(i))return 'São necessários 50 pontos de amizade.';
-        if(ativo===null){companheiros.selecionar(i);reposicionarCompanheiro();}
+        if(ativo===null){companheiros.selecionar(i);reposicionarCompanheiro();}else mandarParaCasa(d);
         tecnicos.notify('Novo amigo!',`${d.name} foi adotado.`);avancado.record('adoption',d.name);save();return `${d.name} agora faz parte da sua aventura!`;
     }
     if(['cavar','farejar','sentar','pata','rolar'].includes(acao)){
@@ -237,6 +242,7 @@ function atualizarBuscaBolinha(dt, t) {
 // A caixa acompanha a posição de cada cachorro, não o salto visual.
 function collidesWithDog(x, y) {
     const cachorros = caesDaRegiao().filter(d=>d!==caoAtivo());
+    if(emCasa())return false; // Cães em casa não aprisionam o jogador entre móveis.
     // Um NPC em uma passagem estreita nunca deve impedir a troca de região.
     if (corredorSaida(regiaoAtual,x,y,110)) return false;
     return cachorros.some(dog => {
@@ -259,7 +265,7 @@ function valid(x, y) {
 function podePassear(cao, x, y, caes) {
     if (corredorSaida(regiaoAtual,x,y,150)) return false;
     if (x < 55 || x > W - 55 || y < (naVila()?580:150) || y > 970 || regiao().agua(x, y)) return false;
-    if (vegetacao.colisoes(regiaoAtual, regiao().colisoes).some(([a,b,w,h]) =>
+    if (rectsRegiao(regiaoAtual).some(([a,b,w,h]) =>
         x > a - 34 && x < a + w + 34 && y > b - 18 && y < b + h + 36)) return false;
     if (Math.hypot(x - p.x, y - p.y) < 110) return false;
     if (caes.some(outro => outro !== cao && Math.hypot(x - outro.x, y - outro.y) < 82)) return false;
@@ -273,7 +279,7 @@ function dentroDaLoja() {
 
 // Salva o progresso e atualiza o diário de aventura.
 function snapshot() {
-    return { story:historia.snapshot(), home:moradia.snapshot(), balance, treats, kit, ball, accessories:vidaCanina.snapshot(), completed, mission, autoTreat,
+    return { story:historia.snapshot(), home:moradia.snapshot(), mapOwned, balance, treats, kit, ball, accessories:vidaCanina.snapshot(), completed, mission, autoTreat,
         training: treinamento.dados(), companions:companheiros.snapshot(), village: npcVila.snapshot(), region: regiaoAtual,
         position: { ...interacoes.posicaoSegura(p, valid), dir: p.dir }, world: clima.dados(), technical: tecnicos.snapshot(), advanced: avancado.snapshot() };
 }
@@ -458,7 +464,7 @@ function iniciarFestival(){
     festivalUntil=clock+45000;
     const spots=[{x:610,y:740},{x:850,y:740},{x:724,y:875}];
     [6,7,8].forEach((i,j)=>{
-        if(companheiros.ativo()===i)return;
+        if(companheiros.perfil(i).adotado)return;
         const d=pets[i];const spot=spots[j];
         const candidate=[spot,{x:spot.x,y:spot.y+40},{x:spot.x+35,y:spot.y}].find(q=>valid(q.x,q.y)&&distance(q)>70);
         if(!candidate)return;
@@ -532,9 +538,10 @@ function acaoMoradia(){
     const perto=(x,y,r=68)=>Math.hypot(p.x-x,p.y-y)<r;
     if(regiaoAtual==='residencial'&&perto(724,455,76))return {type:'homeDoor',label:'Entrar em casa',anchor:{x:724,y:455}};
     if(emCasa()){
-        if(perto(724,878,60))return {type:'homeExit',label:'Sair de casa',anchor:{x:724,y:878}};
-        if(perto(724,455,68))return {type:'homeBook',label:'Caderno da casa',anchor:{x:724,y:455}};
-        if(perto(372,590,80)||perto(460,500,52))return {type:'homeSleep',label:'Descansar',anchor:{x:372,y:590}};
+        const {porta,livro,cama}=casaVisual;
+        if(perto(porta.x,porta.y,60))return {type:'homeExit',label:'Sair de casa',anchor:porta};
+        if(perto(livro.x,livro.y,58))return {type:'homeBook',label:'Caderno da casa',anchor:livro};
+        if(perto(cama.x,cama.y,56))return {type:'homeSleep',label:'Descansar',anchor:cama};
     }
     const item=moradia.point(regiaoAtual);
     if(item&&moradia.available(regiaoAtual)&&distance(item)<56)return {type:'homeCollect',label:item.label,anchor:item};
@@ -563,6 +570,7 @@ function contextualAction() {
     const story=storyTarget();
     if(!treinamento.ativo() && story?.region===regiaoAtual && ['item','wait'].includes(story.kind) && distance(story)<55)return {type:'storyItem',anchor:story,label:historia.waiting()?'Aguarde em silêncio':story.choice};
     if(story?.kind==='dog'&&story.region===regiaoAtual&&distance(pets[story.dog])<92&&!treinamento.ativo())return {type:'dogCare',dog:story.dog,anchor:pets[story.dog],label:'Conversar com '+pets[story.dog].name};
+    if(mission?.stage==='return'&&caesDaRegiao().includes(pets[mission.dog])&&distance(pets[mission.dog])<92)return {type:'deliver',label:`Entregar a ${pets[mission.dog].name}`,anchor:pets[mission.dog]};
     const npcAction = npcVila.action(p, regiaoAtual);
     if (!naVila()) {
         if (noCampo()&&treinamento.ativo()) return treinamento.acao(p);
@@ -575,7 +583,7 @@ function contextualAction() {
         if (mission.stage === 'search' && distance(toySpots[mission.spot]) < 48) {
             return { type: 'pick', label: 'Pegar brinquedo' };
         }
-        if (mission.stage === 'return' && distance(dog) < 92) {
+        if (mission.stage === 'return' && caesDaRegiao().includes(dog) && distance(dog) < 92) {
             return { type: 'deliver', label: `Entregar a ${dog.name}` };
         }
         const i=companheiros.ativo();
@@ -637,7 +645,14 @@ function interact() {
                 tecnicos.notify(chat.completedNow ? 'Vida na vila' : 'Novo morador conhecido', chat.completedNow ? `Comunidade completa! +${chat.reward} moedas` : `${chat.name} compartilhou dicas. +${chat.reward} moedas`);
             }
             $('status').textContent = `Você conversou com ${chat.name}.`;
-            interfaceDV.talk({ name: `${chat.name} · ${chat.role}`, portrait: chat.portrait, text: chat.text, choices: [{ label: 'Continuar' }] });
+            const choices=[];
+            if(action.npc==='pescador'&&!mapOwned)choices.push({label:'Comprar mapa · 150 moedas',action:()=>{
+                if(mapOwned)return;
+                if(balance<150){tecnicos.notify('Moedas insuficientes','O mapa custa 150 moedas.');return;}
+                balance-=150;mapOwned=true;avancado.record('purchase','Mapa do vale',-150);tecnicos.notify('Mapa adquirido','Pressione '+tecnicos.hint('m')+' para abrir.');save();
+            }});
+            choices.push({label:'Continuar'});
+            interfaceDV.talk({name:`${chat.name} · ${chat.role}`,portrait:chat.portrait,text:chat.text+(action.npc==='pescador'?(mapOwned?' Espero que o mapa esteja ajudando você.':' Tenho um mapa de todo o vale por 150 moedas, se quiser conhecer os caminhos.'):''),choices});
             save();
             return;
         }
@@ -647,7 +662,7 @@ function interact() {
             const choices=[];
             const step=historia.current();const storyDog=step?.kind==='dog'&&step.dog===i;
             if(storyDog){const expected=historia.snapshot().stage;choices.push({label:step.choice,action:()=>storyAdvance(expected)});}
-            if(!mission&&naVila())choices.push({label:'Procurar brinquedo',action:()=>{
+            if(!mission&&naVila()&&!f.adotado)choices.push({label:'Procurar brinquedo',action:()=>{
                 mission={dog:i,spot:(i+completed)%toySpots.length,stage:'search'};
                 $('status').textContent='Encontre o brinquedo perdido!';save();
             }});
@@ -691,6 +706,12 @@ $('worldPrompt').onclick = interact;
 C.tabIndex = 0;
 save();
 
+function abrirMapa(){
+    if(!interfaceDV.active()||interfaceDV.blocked()||!$('shop').hidden||interacoes.bloqueado()||transicao||treinamento.ativo()||avancado.photo)return;
+    if(!mapOwned){tecnicos.notify('Mapa ainda não adquirido','Compre com Seu Nilo na Pradaria do Lago · 150 moedas.');$('status').textContent='Compre o mapa com Seu Nilo.';return;}
+    interfaceDV.paperMap();
+}
+$('paperMapButton').onclick=abrirMapa;
 // Controles de teclado e toque.
 const movement = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd'];
 
@@ -704,7 +725,8 @@ addEventListener('keydown', e => {
     if (!e.repeat && k === 'c' && $('shop').hidden && !interacoes.bloqueado() && !transicao && !treinamento.ativo()) { e.preventDefault(); interfaceDV.dogsMenu(); return; }
     if (!e.repeat && k === 'j' && $('shop').hidden && !interacoes.bloqueado() && !transicao) { e.preventDefault(); interfaceDV.journal(); return; }
     if (k === 'e' || k === 'Shift') e.preventDefault();
-    if (!e.repeat && k === 'm') { sons.alternar(); return; }
+    if (!e.repeat && k === 'm') { e.preventDefault(); abrirMapa(); return; }
+    if (!e.repeat && k === 'n') { sons.alternar(); return; }
     if ($('shop').hidden && !e.repeat && k === 't') { clima.avancar(); return; }
     if ($('shop').hidden && !e.repeat && k === 'r') { clima.alternarChuva(); return; }
     if (movement.includes(k)) {
@@ -929,11 +951,14 @@ function frame(realTime) {
     vidaCanina.atualizar(t,concluirTruque);
     const brincando = parceiro && !treinamento.ativo() && !transicao && fetchState?.dog === companheiros.ativo() ? atualizarBuscaBolinha(dt, t) : false;
     if(parceiro && !treinamento.ativo() && !transicao && !brincando && !vidaCanina.ativa(parceiro.id))companheiros.seguir(parceiro,p,dt,livreCompanheiro,!!interacoes.pose(t)?.sentado);
-    vida.atualizar(cachorrosVisiveis.filter(d=>d!==parceiro), p, t, dt, (d,x,y)=>podePassear(d,x,y,cachorrosVisiveis), treinamento.ativo() ? treinamento.cao : null, clima.intensidade(), clima.dados().minutos/60);
+    const moradoresCasa=emCasa()?cachorrosVisiveis.filter(d=>d!==parceiro&&d.home==='casa'):[];
+    for(const d of moradoresCasa)caesCasa.update(d,cachorrosVisiveis,p,t,dt,(x,y)=>colisaoEstatica('casa',x,y));
+    vida.atualizar(cachorrosVisiveis.filter(d=>d!==parceiro&&!moradoresCasa.includes(d)), p, t, dt, (d,x,y)=>podePassear(d,x,y,cachorrosVisiveis), treinamento.ativo() ? treinamento.cao : null, emCasa()?0:clima.intensidade(), clima.dados().minutos/60);
+    mundo262.update(regiaoAtual,p,dt,clima.intensidade(),clima.noite());
     const poses = new Map(cachorrosVisiveis.map(d => {
-        const base=d===parceiro?companheiros.pose(d,t,dogs):vida.pose(d,t,dogs,d===treinamento.cao&&treinamento.ativo());
+        const base=d===parceiro?companheiros.pose(d,t,dogs):moradoresCasa.includes(d)?caesCasa.pose(d,t,dogs):vida.pose(d,t,dogs,d===treinamento.cao&&treinamento.ativo());
         const pose=vidaCanina.pose(d,base,t,dogs);
-        return [d,animacoes.dog(d,pose,t,dogs,pose.modo,dt,pose.truque)];
+        return [d,moradoresCasa.includes(d)&&base.dormindo?{...pose,img:base.img,dormindo:true}:animacoes.dog(d,pose,t,dogs,pose.modo,dt,pose.truque)];
     }));
     sensacao.wallet(balance,dt);
     sons.atualizar(p, regiaoAtual, regiao().ambiente.estrada, t, clima.intensidade(), clima.noite(), dentroDaLoja());
@@ -951,7 +976,8 @@ function frame(realTime) {
         g.fillRect(0, 0, W, H);
     }
 
-    vegetacao.fundo(g, regiaoAtual);
+    if (emCasa()) casaVisual.fundo(g);
+    else vegetacao.fundo(g, regiaoAtual);
     if(transicao)sensacao.doorArt(g,regiaoAtual,t);
     aguaAnimada.desenhar(g, t, regiaoAtual, W, H, clima.noite(), clima.intensidade(), (interfaceDV.settings.flashes ? polimento.brilhoRaio() : 0));
     polimento.pocas(g, regiaoAtual, t, clima.intensidade(), clima.noite());
@@ -963,10 +989,13 @@ function frame(realTime) {
     if(!emCasa())reflexos.nuvens(g,t,clima.noite(),clima.intensidade(),qualidade);
     const sol = clima.sol();
     for (const arvore of vegetacao.pontos(regiaoAtual)) {
-        iluminacao.projetada(g, arvore.x, arvore.y, arvore.w*.55, arvore.h, sol, clima.noite(), clima.intensidade());
+        iluminacao.projetada(g, arvore.x, arvore.y, arvore.w*.62, arvore.h, sol, clima.noite(), clima.intensidade());
+        iluminacao.sombra(g,arvore.x,arvore.y,48);
     }
+    mundo262.piso(g,regiaoAtual,t);
     festaDecoracao(g,t);
     moradia.render(g,t,regiaoAtual);
+    if (emCasa()) polimento.poeiraCasa(g, t, clima.noite());
     clima.rastros(g, p, regiao().ambiente.estrada, t, regiaoAtual);
     ambiente.fundo(g, t, dt, p, regiao().ambiente);
     clima.desenharImpactos(g);
@@ -991,13 +1020,14 @@ function frame(realTime) {
     }
 
     // Sombras de contato no chão, antes dos sprites.
+    if(emCasa()) casaVisual.sombras(g);
     for(const n of moradoresVisiveis){
         iluminacao.projetada(g,n.x,n.y,40,82,sol,clima.noite(),clima.intensidade());
         iluminacao.sombra(g,n.x,n.y,40);
     }
     for (const d of cachorrosVisiveis) {
-        iluminacao.projetada(g,d.x,d.y,52,60,sol,clima.noite(),clima.intensidade());
-        iluminacao.sombra(g, d.x, d.y, 52, poses.get(d).salto);
+        if(!emCasa()&&!(naVila()&&lojaCenario.abrigado(d.x,d.y)))iluminacao.projetada(g,d.x,d.y,52,60,sol,clima.noite(),clima.intensidade());
+        if(!caesCasa.onBed(d))iluminacao.sombra(g, d.x, d.y, 52, poses.get(d).salto);
     }
     const poseDescanso = interacoes.pose(t);
     if (!poseDescanso?.sentado) {
@@ -1009,6 +1039,8 @@ function frame(realTime) {
     let actors = [
         ...vegetacao.atores(g, regiaoAtual, t, clima.intensidade()),
         ...propsMundo.atores(g, regiaoAtual),
+        ...mundo262.atores(g,regiaoAtual),
+        ...(emCasa()?casaVisual.atores(g):[]),
         ...moradoresVisiveis.map(n => ({
             y: n.y,
             render: () => {
@@ -1018,7 +1050,7 @@ function frame(realTime) {
             }
         })),
         ...cachorrosVisiveis.map(d => ({
-            y: d.y,
+            y: caesCasa.onBed(d)&&emCasa()?843:d.y,
             render: () => {
                 const pose = poses.get(d);
                 const tremor = pose.sacudindo ? Math.round(Math.sin(t/23)*3) : 0;
@@ -1051,6 +1083,7 @@ function frame(realTime) {
     ];
     actors.sort((a, b) => a.y - b.y).forEach(a => a.render());
 
+    mundo262.passaros(g,regiaoAtual,t,clima.intensidade(),clima.noite());
     storyMarker(g,t);
     ambiente.frente(g, t, dt);
     sensacao.world(g,regiaoAtual,t,clima.intensidade(),clima.noite(),qualidade);
@@ -1082,11 +1115,11 @@ function frame(realTime) {
         g.fillText('+' + f.value, f.x + 5, f.y - a * 70 - 8);
     }
     g.globalAlpha = 1;
-    const rectsAtuais=vegetacao.colisoes(regiaoAtual,regiao().colisoes);
+    const rectsAtuais=rectsRegiao(regiaoAtual);
     avancado.hitboxes(g,rectsAtuais,p,cachorrosVisiveis);
     const story=storyTarget();
     const lar=moradia.target();
-    const target=mission?{...(mission.stage==='search'?toySpots[mission.spot]:pets[mission.dog]),region:'vila'}:((lar&&(moradia.snapshot().tracking||(!naVila()&&!noCampo())))?lar:story||lar);
+    const target=mission?{...(mission.stage==='search'?toySpots[mission.spot]:pets[mission.dog]),region:mission.stage==='search'?'vila':companheiros.ativo()===mission.dog?regiaoAtual:pets[mission.dog].home}:((lar&&(moradia.snapshot().tracking||(!naVila()&&!noCampo())))?lar:story||lar);
     const objective=target?(target.region===regiaoAtual?target:rotaRegiao(regiaoAtual,target.region)):null;
     const goal=target?(target.region===regiaoAtual?(target.goal||'Objetivo da missão'):'Rumo a '+regioes[target.region].nome):'Explore o vale';
     avancado.hud({id:regiaoAtual,p,dogs:cachorrosVisiveis,objective,rects:rectsAtuais,clock:clima.hora(),weather:clima.intensidade()>.2?'Chuva':'Tempo limpo',goal},t);
@@ -1117,6 +1150,7 @@ function carregarSlot(data = {}) {
     moradia.load(data.home);
     avancado.carregar(data.advanced);
     tutorialWalk = 0; tutorialRun = 0;
+    mapOwned=data.mapOwned===true;
     balance = inteiro(data.balance); sensacao.reset(balance);animacoes.reset(); treats = inteiro(data.treats);
     kit = data.kit === true; ball = data.ball === true; completed = inteiro(data.completed); autoTreat = data.autoTreat !== false;
     mission = null;
@@ -1127,6 +1161,8 @@ function carregarSlot(data = {}) {
     companheiros.carregar(data.companions);vidaCanina.carregar(data.accessories); npcVila.load(data.village);
     pets.forEach((d,i) => { Object.assign(d, origensCaes[i]); delete d.happy; d.walk=false; });
     vida.limpar([...pets, treinamento.cao]);
+    caesCasa.reset();
+    pets.forEach((d,i)=>{if(companheiros.perfil(i).adotado&&companheiros.ativo()!==i)mandarParaCasa(d);});
     clima.carregar(data.world); polimento.limpar(); ambiente.limpar();
     regiaoAtual = Object.hasOwn(regioes, data.region) ? data.region : 'vila';
     $('regionLabel').textContent = regiao().nome + ' · Aventura';

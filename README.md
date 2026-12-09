@@ -1,3 +1,35 @@
+# DogValley v0.26.2 — Vale Vivo
+
+Leia `RELEASE-v0.26.2.md` para as novidades, os controles e os limites dos testes.
+
+# DogValley v0.26.1 — Correção do interior
+
+- Removida a camada antiga de vegetação que sobrescrevia a casa.
+- Móveis novos são sprites independentes, com sombras, ordenação por profundidade e colisões na base.
+- Minimap e cena usam a mesma disposição; caminha, tapete e estante aparecem somente quando adquiridos, com colisão condicional nos móveis sólidos.
+- Entrada, saída, cama e caderno têm áreas de acesso livres. Mantidos os saves da v0.26.
+- Abra index.html ou sirva a pasta com python -m http.server 8000. Exporte o save antes de substituir os arquivos.
+
+# DogValley v0.26 — Lar Aconchegante
+
+Atualização focada em polimento visual, com destaque para o interior da casa do jogador.
+
+## Novidades principais
+- interior da casa totalmente retrabalhado com nova arte e móveis aconchegantes;
+- layout interno reorganizado para ficar mais bonito e mais legível;
+- colisões da casa ajustadas para combinar com os novos móveis;
+- partículas sutis de poeira/luz dentro da casa para dar mais vida ao cenário;
+- menu inicial atualizado para a nova versão.
+
+## Estrutura
+- `assets/maps/casa.png`: novo mapa interno da casa;
+- `regioes.js`: colisões e pontos de luz da casa;
+- `polimento.js`: partícula ambiente interna;
+- `game.js`: chamada do novo efeito visual;
+
+## Observação
+A base usada aqui continua compatível com a v0.25.1, agora consolidada como v0.26.
+
 # DogValley v0.25.1 — Correções dos NPCs e treinamento
 
 - 96 frames recortados novamente com transparência original, sem apagar contornos escuros. Escala e base dos pés padronizadas; direções do treinador corrigidas.
@@ -49,3 +81,11 @@ Todos os scripts foram verificados com Node. No Chromium (página de teste com r
 - As colisões dos objetos correspondem à base no chão, não à altura da lanterna ou do encosto. Os novos recortes também participam da ordenação de profundidade. Os pontos de levantar dos bancos do bairro não ficam mais dentro das cercas. As colisões das árvores são estáveis desde o início do carregamento.
 - As saídas têm limiar seguro dentro dos limites de movimento. As chegadas usam a entrada correspondente, e não um teleporte para um spawn remoto. Os corredores próximos às saídas ficam livres de bloqueios pelos cães. Não há alteração nos dados do save.
 - Testes em Chromium com recursos incorporados e armazenamento simulado: 180 combinações de direção, velocidade e posição (180/180); 10 travessias com o loop de movimento em execução (10/10), checagem de bases dos postes/placas e pontos de acesso aos bancos do bairro. Sintaxe JS verificada. A abertura local foi bloqueada pelo ambiente; ainda é necessário testar a exploração manual e o armazenamento real no dispositivo do jogador.
+
+Validação v0.26.1: sintaxe de todos os JS; teste em Chromium com recursos incorporados e armazenamento simulado, 8 combinações das melhorias, acessibilidade dos três pontos de interação e travessia da porta nos dois sentidos. O navegador de teste bloqueou a navegação HTTP direta.
+
+
+## Hotfix v0.26.3
+- Unificação dos postes para um único sprite pixelado.
+- Correção dos pássaros com novos sprites mais consistentes.
+- Ajustes nos objetos extras do mundo para reduzir a mistura visual de estilos.

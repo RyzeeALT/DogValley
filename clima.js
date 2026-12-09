@@ -21,7 +21,7 @@ const clima = (() => {
     }
     function atualizar(dt) {
         tempo += dt;
-        minutos = (minutos + dt * 6) % 1440; // 4 minutos reais = 1 dia de jogo.
+        minutos = (minutos + dt * 1.2) % 1440; // 20 minutos reais = 1 dia de jogo.
         if (tempo >= proximaMudanca) {
             chuva = !chuva;
             proximaMudanca = tempo + (chuva ? 25 + Math.random() * 20 : 65 + Math.random() * 40);
@@ -122,7 +122,7 @@ const clima = (() => {
         ctx.strokeStyle = '#d3c186'; ctx.lineWidth = 3; ctx.strokeRect(x, y, 142, 42);
         ctx.fillStyle = '#fff1c7'; ctx.font = 'bold 15px DogValleyPixel, monospace'; ctx.textAlign = 'center';
         ctx.fillText(`${hora()} ${chuva ? 'CHUVA' : noite() > .65 ? 'NOITE' : 'DIA'}`, x + 71, y + 18);
-        ctx.font = '12px DogValleyPixel, monospace'; ctx.fillText(`M: som ${somAtivo ? 'ON' : 'OFF'}`, x + 71, y + 34); ctx.restore();
+        ctx.font = '12px DogValleyPixel, monospace'; ctx.fillText(`N: som ${somAtivo ? 'ON' : 'OFF'}`, x + 71, y + 34); ctx.restore();
     }
     function limpar() { pegadas.length = 0; gotas.length = 0; impactos.length = 0; acumulador = 0; ultimaPegada = 0; }
     function dados() { return { minutos, chuva, intensidade }; }

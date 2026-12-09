@@ -7,7 +7,7 @@ const avancado = (() => {
         return { seconds:number(s.seconds),distance:number(s.distance),running:number(s.running),earned:number(s.earned),spent:number(s.spent),
             history:Array.isArray(s.history)?s.history.slice(0,60).filter(e=>e && Object.hasOwn(eventos,e.type) && typeof e.text==='string').map(e=>({type:e.type,text:e.text.slice(0,120),date:typeof e.date==='string'?e.date.slice(0,30):''})):[] };
     }
-    let stats=clean(), animation=null, photo=false, debug=false, collisions=false, mapVisible=true;
+    let stats=clean(), animation=null, photo=false, debug=false, collisions=false, mapVisible=false;
     let fps=60, lastHUD=-Infinity, lastMap=-Infinity, bridge=null;
     const $a=id=>document.getElementById(id);
     const miniImages={};
@@ -38,7 +38,7 @@ const avancado = (() => {
         if(debug && e.key==='Escape'){setDebug(false);return true;}
         if(e.key==='F2'){setDebug(!debug);return true;}
         if(e.key==='F8'){setPhoto(!photo);return true;}
-        if(e.key==='F3'){mapVisible=!mapVisible;sync();return true;}
+        if(e.key==='F3')return false;
         return false;
     }
     function capture(){
@@ -91,8 +91,8 @@ const avancado = (() => {
             ctx.fillStyle=animation.type==='deliver'?'#ef7c82':'#ffe396';ctx.fillRect(x-7,y+2,5,5);ctx.fillRect(x+2,y+2,5,5);ctx.fillRect(x-7,y+7,14,3);ctx.fillRect(x-4,y+10,8,4);ctx.restore();
             return;
         }
-        if(id==='vila'){
-            if(mission){const o=mission.stage==='search'?spots[mission.spot]:pets[mission.dog];marker(ctx,o.x,o.y+(mission.stage==='search'?43:0),t,'!');}
+        if(id==='vila'||(mission?.stage==='return'&&pets[mission.dog].home===id)){
+            if(mission){if(mission.stage==='return'&&pets[mission.dog].home!==id&&companheiros.ativo()!==mission.dog)return;const o=mission.stage==='search'?spots[mission.spot]:pets[mission.dog];marker(ctx,o.x,o.y+(mission.stage==='search'?43:0),t,'!');}
             else for(const dog of pets.filter(d=>d.home===id))if(Math.hypot(dog.x-bridge.player.x,dog.y-bridge.player.y)<240)marker(ctx,dog.x,dog.y,t,'?');
         }
     }
@@ -103,11 +103,12 @@ const avancado = (() => {
             lastMap=t;const c=$a('miniCanvas'),ctx=c.getContext('2d'),w=c.width,h=c.height;
             ctx.imageSmoothingEnabled=false;ctx.fillStyle='#729b4e';ctx.fillRect(0,0,w,h);
             const img=miniImages[id];if(img.naturalWidth)ctx.drawImage(img,0,0,w,h);
+            if(id==='casa')casaVisual.minimapa(ctx,w,h);
             const sx=w/1448,sy=h/1086;
             const dot=(x,y,color,size)=>{ctx.fillStyle='#35291d';ctx.fillRect(Math.round(x*sx-size/2)-1,Math.round(y*sy-size/2)-1,size+2,size+2);ctx.fillStyle=color;ctx.fillRect(Math.round(x*sx-size/2),Math.round(y*sy-size/2),size,size);};
             for(const d of dogs)dot(d.x,d.y,'#ffe3af',3);
             for(const exit of regioes[id].saidas){const q=pontoSaida(exit);dot(q.x,q.y,'#91dbff',5);}
-            const interest={vila:[700,380],campoSul:[1030,498],residencial:[724,455],bosque:[1164,420],pradaria:[380,700],casa:[724,455]}[id];if(interest)dot(...interest,'#91d17c',4);
+            const interest={vila:[700,380],campoSul:[1030,498],residencial:[724,455],bosque:[1164,420],pradaria:[380,700],casa:[724,470]}[id];if(interest)dot(...interest,'#91d17c',4);
             if(objective)dot(objective.x,objective.y,'#ffd14a',6);
             dot(p.x,p.y,'#b591ff',5);
             $a('miniName').textContent=regioes[id].nome;

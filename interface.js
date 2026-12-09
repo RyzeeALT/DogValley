@@ -77,7 +77,7 @@ const interfaceDV = (() => {
         panel().querySelector('button:not(:disabled), input, select')?.focus({preventScroll:true});
     }
     function title() {
-        show('title','DogValley','Uma pequena vila. Grandes amizades.',`<div class="dv-characters"><img src="assets/player_0_0.png" alt=""><img class="dog" src="assets/dog_0_0.png" alt=""><img class="dog" src="assets/dog_0_4.png" alt=""></div><div class="dv-buttons">${btn('continueGame','Continuar','primary')}${btn('newGame','Novo jogo')}${btn('settingsGame','Configurações')}</div><p class="muted">Explore, cuide dos seus amigos e descubra a vila no seu ritmo.</p>`,`<span>v0.25.1 · Vida na Vila</span><span>3 slots</span>`);
+        show('title','DogValley','Uma pequena vila. Grandes amizades.',`<div class="dv-characters"><img src="assets/player_0_0.png" alt=""><img class="dog" src="assets/dog_0_0.png" alt=""><img class="dog" src="assets/dog_0_4.png" alt=""></div><div class="dv-buttons">${btn('continueGame','Continuar','primary')}${btn('newGame','Novo jogo')}${btn('settingsGame','Configurações')}</div><p class="muted">Explore, cuide dos seus amigos e descubra a vila no seu ritmo.</p>`,`<span>v0.26.2 · Vale Vivo</span><span>3 slots</span>`);
         $ui('continueGame').disabled = !slots.some(Boolean);
         bind('continueGame', () => listSlots(false));
         bind('newGame', () => listSlots(true));
@@ -159,6 +159,7 @@ const interfaceDV = (() => {
             {id:'treat',name:'Petisco',img:'treat',qty:data.treats,desc:'Alimenta um cão adotado (+35 saciedade) ou acrescenta 8 moedas à próxima entrega. Uso nas entregas pode ser desativado.'},
             {id:'kit',name:'Kit de brinquedos',img:'toy',qty:data.kit?1:0,desc:'Melhoria permanente: acrescenta 5 moedas a cada entrega.'},
             {id:'ball',name:'Bolinha',img:'toy',qty:data.ball?1:0,desc:'Item permanente. Libera a brincadeira de buscar bolinha com o companheiro ativo.'},
+            {id:'map',name:'Mapa do vale',img:'world262/map_icon',qty:data.mapOwned?1:0,desc:'Mapa permanente comprado de Seu Nilo. Abra com a tecla M.'},
             {id:'mission',name:'Brinquedo perdido',img:'toy',qty:data.mission?.stage==='return'?1:0,desc:'Item de missão. Devolva ao cachorro que o perdeu.'},
             ...dogAccessories.map(a=>({id:a.id,name:a.name,img:a.id,qty:data.accessories?.[a.id]?1:0,desc:'Equipe pelo menu Meus cães.'}))
         ];
@@ -209,8 +210,17 @@ const interfaceDV = (() => {
         show('dialogue',clean(config.name),'Conversa',`<div class="dv-dialogue"><img src="${config.portrait}" alt=""><p>${clean(config.text)}</p></div><div class="dv-buttons">${config.choices.map((c,i)=>btn('choice'+i,clean(c.label),i===0?'primary':'')).join('')}</div>`);
         config.choices.forEach((c,i)=>bind('choice'+i,()=>{dialogue=null;resume();c.action?.();}));
     }
+    function paperMap(){
+        if(!api.snapshot().mapOwned)return false;
+        const data=api.snapshot(), p={vila:[60,72],residencial:[176,72],bosque:[292,72],campoSul:[60,177],pradaria:[292,177],casa:[216,161]}[data.region];
+        const q=data.position||{x:724,y:543};const x=p[0]+(data.region==='casa'?4:q.x/1448*88),y=p[1]+(data.region==='casa'?4:q.y/1086*66);
+        const names=[['Vila Central',104,63],['Bairro das Patas',220,63],['Bosque',336,63],['Campo do Sul',104,168],['Pradaria do Lago',336,168],['Casa',220,187]];
+        show('paperMap','Mapa do vale','',`<div class="paper-map-art"><img src="assets/world262/map_paper.png" alt="Mapa das cinco regiões, com a casa ligada ao bairro e as mãos do jogador segurando o papel"><span class="paper-title">DOGVALLEY</span>${names.map(([n,x,y])=>`<span class="paper-label" style="left:${x/440*100}%;top:${y/304*100}%">${n}</span>`).join('')}<span class="paper-pin" style="left:${x/440*100}%;top:${y/304*100}%" title="Você está aqui"></span><span class="paper-legend">● Você está aqui</span></div>`,btn('closePaper','Fechar · '+tecnicos.hint('m')+' / Esc'));
+        bind('closePaper',resume);return true;
+    }
     function key(e) {
         if(screen==='game') return false;
+        if(screen==='paperMap'&&!e.repeat&&(tecnicos.resolve(e.key)==='m'||e.key==='Escape')){e.preventDefault();resume();return true;}
         if (captureAction) {
             e.preventDefault();
             if (e.repeat) return true;
@@ -246,7 +256,7 @@ const interfaceDV = (() => {
 
     // Remapeamento global, com Esc e setas mantidos como atalhos de segurança.
     function refreshHints() {
-        for (const [id,action] of [['bagButton','i'],['dogsButton','c'],['journalButton','j'],['pauseButton','Escape']]) {
+        for (const [id,action] of [['bagButton','i'],['dogsButton','c'],['journalButton','j'],['paperMapButton','m'],['pauseButton','Escape']]) {
             const button=$ui(id); button.querySelector('kbd').textContent=tecnicos.hint(action);
             button.title=button.textContent.trim();
         }
@@ -277,11 +287,11 @@ const interfaceDV = (() => {
             const st=historia.snapshot();const step=historia.current();const chapters=['Uma vila esquecida','A alegria de Pingo','O segredo de Churros','A confiança de Yuki','A Festa das Patas'];
             const entries=chapters.map((title,i)=>{const group=historia.steps.filter(s=>s.chapter===i+1);const start=historia.steps.indexOf(group[0]);const done=Math.max(0,Math.min(group.length,st.stage-start));return `<article class="story-chapter ${done===group.length?'is-done':step?.chapter===i+1?'current':''}"><span>0${i+1}</span><div><strong>${title}</strong><p>${done===group.length?'Concluído':step?.chapter===i+1?'Em andamento':'Aguardando'}</p><progress max="${group.length}" value="${done}"></progress></div></article>`;}).join('');
             const goal=step?step.goal:st.errand==='collect'?historia.request().goal:st.errand==='return'?'Entregue o pedido a Bento.':'Visite Bento para aceitar novos pedidos.';
-            content=`<div class="story-current"><small>${step?'CAPÍTULO '+step.chapter:'CAMPANHA CONCLUÍDA'}</small><h3>${step?.title||'A Festa das Patas'}</h3><p>${goal}</p><progress max="${historia.steps.length}" value="${st.stage}"></progress><p>${st.stage}/${historia.steps.length} objetivos concluídos${historia.finished()?' · '+st.round+(st.round===1?' pedido entregue':' pedidos entregues'):''}</p></div>${btn('trackStory','Acompanhar história','primary')}${entries}<p class="muted">Os objetivos aparecem em amarelo no minimapa. A campanha pode ser feita no seu ritmo.</p>`;
+            content=`<div class="story-current"><small>${step?'CAPÍTULO '+step.chapter:'CAMPANHA CONCLUÍDA'}</small><h3>${step?.title||'A Festa das Patas'}</h3><p>${goal}</p><progress max="${historia.steps.length}" value="${st.stage}"></progress><p>${st.stage}/${historia.steps.length} objetivos concluídos${historia.finished()?' · '+st.round+(st.round===1?' pedido entregue':' pedidos entregues'):''}</p></div>${btn('trackStory','Acompanhar história','primary')}${entries}<p class="muted">Consulte o diário e as placas para encontrar seus objetivos. A campanha pode ser feita no seu ritmo.</p>`;
         } else if(tab==='home') {
             const home=moradia.snapshot(), target=moradia.target(), here=api.snapshot().region;
             const node=id=>`<div class="world-node ${here===id?'is-here':''}"><img src="assets/${regioes[id].imagem}.png" alt=""><strong>${regioes[id].nome}</strong>${here===id?'<small>VOCÊ ESTÁ AQUI</small>':''}</div>`;
-            const world=`<div class="world-diagram">${node('vila')}<span class="world-link">↔</span>${node('residencial')}<span class="world-link">↔</span>${node('bosque')}<span class="world-link">↕</span><span></span><span class="world-link">↕</span><span></span><span class="world-link">↕</span>${node('campoSul')}<span></span>${node('casa')}<span></span>${node('pradaria')}<div class="world-bottom">Campo do Sul ↔ Pradaria do Lago</div></div>`;
+            const world=api.snapshot().mapOwned?`<div class="world-diagram">${node('vila')}<span class="world-link">↔</span>${node('residencial')}<span class="world-link">↔</span>${node('bosque')}<span class="world-link">↕</span><span></span><span class="world-link">↕</span><span></span><span class="world-link">↕</span>${node('campoSul')}<span></span>${node('casa')}<span></span>${node('pradaria')}<div class="world-bottom">Campo do Sul ↔ Pradaria do Lago</div></div>`:'<p>Compre o mapa de Seu Nilo na Pradaria do Lago por 150 moedas.</p>';
             content=`<div class="story-current"><small>UM LUGAR PARA CHAMAR DE LAR</small><h3>${home.stage===2?'Minha casa':'O começo de um lar'}</h3><p>${target?.goal||'Visite o caderno de casa para aceitar pedidos e comprar melhorias.'}</p><p>Madeira: ${home.wood?'1/1':'0/1'} · Flores: ${home.flowers?'1/1':'0/1'}</p><p>Pedidos entregues: ${home.orders}</p></div>${target?btn('trackHome',home.tracking?'Acompanhando moradia':'Acompanhar moradia','primary'):''}<h3>Mapa do vale</h3>${world}<h3>Regiões do vale</h3>${Object.entries(regioes).map(([id,r])=>`<div class="tech-task"><strong>${r.nome}</strong><span>${['vila','campoSul'].includes(id)||home.visits.includes(id)?'Conhecida':'A explorar'}</span></div>`).join('')}<h3>Melhorias (${home.upgrades.length}/3)</h3>${moradia.melhorias.map(m=>`<div class="tech-task"><div><strong>${m.nome}</strong><p>${m.desc}</p><p>${home.upgrades.includes(m.id)?'Adquirida':m.preco+' moedas'}</p></div></div>`).join('')}`;
         } else if(tab==='daily') {
             content=`<p class="muted">${tecnicos.dateKey().split('-').reverse().join('/')} · Renova à meia-noite local.</p>`+tecnicos.tasks().map(task=>`<div class="tech-task"><div><strong>${task.title}</strong><p>${task.desc}</p><progress max="${task.target}" value="${task.progress}"></progress><p>${task.progress}/${task.target} · ${task.reward} moedas</p></div><button id="claim-${task.id}" class="primary" ${task.claimed||task.progress<task.target?'disabled':''}>${task.claimed?'Recebido':'Resgatar'}</button></div>`).join('');
@@ -339,5 +349,5 @@ const interfaceDV = (() => {
         return written;
     }
     function init(bridge){api=bridge;api.settings(settings);refreshHints();title();}
-    return {init,save,key,talk,pause,inventory,journal,dogsMenu,settings,blocked:()=>screen!=='game',active:()=>current>=0};
+    return {init,save,key,talk,pause,inventory,journal,dogsMenu,paperMap,settings,blocked:()=>screen!=='game',active:()=>current>=0};
 })();

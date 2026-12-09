@@ -82,6 +82,22 @@ const polimento = (() => {
         }
         ctx.restore();
     }
+
+    function poeiraCasa(ctx, t, noite) {
+        ctx.save();
+        const alphaBase = 0.18 + noite * 0.12;
+        for (let i = 0; i < 18; i++) {
+            const drift = t / 900 + i * 1.7;
+            const x = 310 + ((i * 53) % 820) + Math.sin(drift * 0.9) * 12;
+            const y = 330 + ((i * 37) % 470) + Math.cos(drift * 0.7) * 10;
+            const twinkle = 0.45 + 0.55 * Math.sin(t / 280 + i * 2.1);
+            ctx.globalAlpha = alphaBase * twinkle;
+            ctx.fillStyle = i % 3 === 0 ? '#fff6d8' : i % 3 === 1 ? '#f4e3bb' : '#ecd6a8';
+            ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+        }
+        ctx.restore();
+    }
+
     function insetos(ctx, id, t, chuva, noite) {
         const luzDia = (1-noite)*(1-chuva), luzNoite = noite*(1-chuva*.85);
         ctx.save();
@@ -112,5 +128,5 @@ const polimento = (() => {
         for(const [x,y,w,h] of (locais[id]||[]))forma(ctx,x,y,Math.max(2,Math.round(w*Math.sqrt(umidade))),Math.max(2,Math.round(h*Math.sqrt(umidade))),'#fff');
     }
     function limpar() { umidade=0; relampago=0; proximo=12; trovoada=-1; tempo=0; raioSom=false; }
-    return { limpar, atualizar, mascaraPocas, pocas, poco, insetos, brilhoRaio, consumirTrovao, umidade:()=>umidade };
+    return { limpar, atualizar, mascaraPocas, pocas, poco, insetos, poeiraCasa, brilhoRaio, consumirTrovao, umidade:()=>umidade };
 })();

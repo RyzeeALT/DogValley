@@ -3,7 +3,7 @@ const moradia=(()=>{
     const melhorias=[{id:'cama',nome:'Caminha canina',preco:45,desc:'Descansar recupera toda a energia dos cães adotados.'},{id:'tapete',nome:'Tapete da amizade',preco:65,desc:'Descansar também melhora a felicidade dos cães.'},{id:'estante',nome:'Estante de memórias',preco:90,desc:'Exibe uma coleção de lembranças e aumenta o pagamento dos pedidos.'}];
     const madeira={region:'bosque',x:1164,y:420,label:'Recolher madeira'};
     const flores={region:'pradaria',x:380,y:680,label:'Colher flores'};
-    const livro={region:'casa',x:724,y:455,label:'Caderno da casa'};
+    const livro={region:'casa',x:724,y:470,label:'Caderno da casa'};
     const clean=raw=>({stage:[0,1,2].includes(raw?.stage)?raw.stage:0,tracking:raw?.tracking===true,wood:raw?.wood===true,flowers:raw?.flowers===true,order:raw?.order===true,orders:Number.isSafeInteger(raw?.orders)?Math.max(0,Math.min(1000000,raw.orders)):0,upgrades:melhorias.map(m=>m.id).filter(id=>Array.isArray(raw?.upgrades)&&raw.upgrades.includes(id)),visits:['residencial','bosque','pradaria','casa'].filter(id=>Array.isArray(raw?.visits)&&raw.visits.includes(id))});
     let state=clean();const load=raw=>{state=clean(raw);};const snapshot=()=>({...state,upgrades:[...state.upgrades],visits:[...state.visits]});
     function track(value){state.tracking=value===true;}
@@ -29,12 +29,7 @@ const moradia=(()=>{
             g.fillStyle='#ffda66';g.fillRect(x-3,y-45-Math.round(Math.sin(t/250)*4),6,8);
             g.restore();
         }
-        if(id!=='casa')return;
-        g.save();
-        if(state.upgrades.includes('tapete'))sprite(g,'tapete',548,592,352,176);
-        if(state.upgrades.includes('cama'))sprite(g,'caminha',964,572,144,84);
-        if(state.upgrades.includes('estante'))sprite(g,'estante',580,276,288,48);
-        g.restore();
+        // Móveis e melhorias são desenhados exclusivamente por casaVisual.
     }
     return{melhorias,clean,load,snapshot,track,visit,start,startOrder,collect,finish,purchase,target,available,point,render,livro};
 })();

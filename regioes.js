@@ -132,7 +132,7 @@ function pontoSaida(s){if(s.direcao==='leste'||s.direcao==='oeste')return{x:s.li
 function rotaRegiao(origem,destino){if(origem===destino)return null;const fila=[{id:origem,primeiro:null}],vistos=new Set([origem]);for(let i=0;i<fila.length;i++){const a=fila[i],saidas=[...regioes[a.id].saidas];if(a.id==='residencial')saidas.push({destino:'casa',porta:{x:724,y:455}});if(a.id==='casa')saidas.push({destino:'residencial',porta:{x:724,y:878}});for(const s of saidas){if(vistos.has(s.destino))continue;vistos.add(s.destino);const primeiro=a.primeiro||s.porta||pontoSaida(s);if(s.destino===destino)return primeiro;fila.push({id:s.destino,primeiro});}}return null;}
 
 // v0.23.1: novos móveis sólidos da casa, com colisões nas mesmas coordenadas da arte.
-regioes.casa.colisoes.push([1024,476,144,80],[292,712,200,128]);
+// Colisões internas definidas em casa-visual.js.
 regioes.residencial.janelas=[[32*4+24*4,47*4+49*4],[32*4+72*4,47*4+49*4],[133*4+24*4,22*4+49*4],[133*4+72*4,22*4+49*4],[233*4+24*4,47*4+49*4],[233*4+72*4,47*4+49*4]];
 
 // v0.23.2 — os portais ficam antes do limite de colisão, não a dois pixels dele.
@@ -154,3 +154,10 @@ function corredorSaida(id,x,y,profundidade=140) {
         s.direcao==='leste' ? x>1448-profundidade : s.direcao==='oeste' ? x<profundidade :
         s.direcao==='sul' ? y>1086-profundidade : y<profundidade));
 }
+
+
+// v0.26.1: piso independente, sem a camada antiga de vegetação.
+regioes.casa.imagem='maps/casa_v261';
+regioes.casa.colisoes=[]; // geometria ativa consultada por rectsRegiao
+regioes.casa.ambiente.lampadas=[[541,196],[920,196],[486,372]];
+regioes.casa.janelas=[];

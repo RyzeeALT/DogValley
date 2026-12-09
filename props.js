@@ -34,7 +34,7 @@ const propsMundo = (() => {
             "w": 56,
             "h": 96,
             "base": 708,
-            "asset": "props/residencial_poste_1",
+            "asset": "props/residencial_poste_0",
             "rect": [
                 982,
                 691,
@@ -127,7 +127,7 @@ const propsMundo = (() => {
             "w": 56,
             "h": 96,
             "base": 776,
-            "asset": "props/bosque_poste_0",
+            "asset": "props/residencial_poste_0",
             "rect": [
                 590,
                 759,
@@ -198,7 +198,7 @@ const propsMundo = (() => {
             "w": 56,
             "h": 96,
             "base": 580,
-            "asset": "props/pradaria_poste_0",
+            "asset": "props/residencial_poste_0",
             "rect": [
                 810,
                 563,
@@ -269,7 +269,7 @@ const propsMundo = (() => {
             "w": 68,
             "h": 117,
             "base": 760,
-            "asset": "props/campoSul_poste_0",
+            "asset": "props/residencial_poste_0",
             "rect": [
                 542,
                 743,
@@ -294,7 +294,7 @@ const propsMundo = (() => {
             "w": 64,
             "h": 117,
             "base": 760,
-            "asset": "props/campoSul_poste_1",
+            "asset": "props/residencial_poste_0",
             "rect": [
                 834,
                 743,
@@ -383,6 +383,12 @@ const propsMundo = (() => {
     // Placa física do treinamento, fora da estrada e da entrada do cercado.
     dados.campoSul.push({kind:'placa',x:790,y:355,w:84,h:72,base:427,
         asset:'props/campoSul_placa_4',rect:[794,407,76,20],old:null,lamp:null});
+    // Bancos situados abaixo da estrada olham para o norte. O banco do lago fica na margem superior.
+    for(const o of dados.residencial.filter(o=>o.kind==='banco'))o.asset='world262/bench_north';
+    dados.campoSul.find(o=>o.asset==='props/campoSul_banco_3').asset='world262/bench_north';
+    dados.bosque.find(o=>o.kind==='banco').asset='world262/bench_north';
+    const lago=dados.pradaria.find(o=>o.kind==='banco');Object.assign(lago,{x:1220,y:553,w:92,h:64,base:617,rect:[1222,582,88,32]});
+    dados.vila=[{kind:'banco',x:394,y:825,w:120,h:76,base:901,asset:'world262/bench_north',rect:[400,860,108,32],old:[397,862,113,28],lamp:null},{kind:'banco',x:926,y:825,w:120,h:76,base:901,asset:'world262/bench_north',rect:[932,860,108,32],old:[929,862,113,28],lamp:null}];
     for (const [id, objetos] of Object.entries(dados)) {
         const reg = regioes[id];
         for (const o of objetos) {
@@ -392,7 +398,7 @@ const propsMundo = (() => {
             o.img = new Image();
             o.img.src = 'assets/' + o.asset + '.png';
         }
-        reg.ambiente.lampadas = objetos.filter(o=>o.lamp).map(o=>o.lamp);
+        if(id!=='vila')reg.ambiente.lampadas = objetos.filter(o=>o.lamp).map(o=>o.lamp);
     }
     function atores(ctx,id) {
         return (dados[id] || []).filter(o=>o.img.naturalWidth).map(o=>({

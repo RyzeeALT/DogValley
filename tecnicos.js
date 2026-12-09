@@ -1,7 +1,7 @@
 // DogValley v0.17 — controles, diário técnico e formato de backup.
 const tecnicos = (() => {
     const defaults = { w:'w', a:'a', s:'s', d:'d', Shift:'Shift', e:'e', i:'i', j:'j', m:'m', c:'c', Escape:'Escape' };
-    const labels = {w:'Andar para cima',a:'Andar para esquerda',s:'Andar para baixo',d:'Andar para direita',Shift:'Correr',e:'Interagir',i:'Mochila',j:'Diário',m:'Som',c:'Meus cães',Escape:'Pausa / voltar'};
+    const labels = {w:'Andar para cima',a:'Andar para esquerda',s:'Andar para baixo',d:'Andar para direita',Shift:'Correr',e:'Interagir',i:'Mochila',j:'Diário',m:'Mapa do vale',c:'Meus cães',Escape:'Pausa / voltar'};
     const aliases = {ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d'};
     const normalize = key => key.length === 1 ? key.toLowerCase() : key;
     const allowed = key => typeof key === 'string' && (/^[a-z0-9 ]$/.test(key) || ['Shift','Escape'].includes(key));
@@ -9,7 +9,7 @@ const tecnicos = (() => {
     function configure(raw) {
         const next = {...defaults};
         for (const action of Object.keys(next)) {
-            if (action !== 'Escape' && allowed(raw?.[action]) && !['t','r'].includes(raw[action]) && (raw[action] !== 'Escape' || action === 'Escape')) next[action]=raw[action];
+            if (action !== 'Escape' && allowed(raw?.[action]) && !['t','r','n'].includes(raw[action]) && (raw[action] !== 'Escape' || action === 'Escape')) next[action]=raw[action];
         }
         // Migração: uma tecla antiga pode já usar C. Escolha outra sem perder o remapeamento.
         if (!raw?.c && Object.entries(next).some(([a,k])=>a!=='c' && k===next.c)) next.c = ['k','b','n','v','u','o','0','1','2'].find(k=>!Object.values(next).includes(k)) || 'c';
@@ -17,7 +17,7 @@ const tecnicos = (() => {
     }
     function assign(action, key) {
         key = normalize(key);
-        if (action === 'Escape' || !Object.hasOwn(defaults,action) || !allowed(key) || ['t','r'].includes(key) || (key==='Escape' && action!=='Escape')) return 'Tecla reservada ou não suportada.';
+        if (action === 'Escape' || !Object.hasOwn(defaults,action) || !allowed(key) || ['t','r','n'].includes(key) || (key==='Escape' && action!=='Escape')) return 'Tecla reservada ou não suportada.';
         const other = Object.keys(bindings).find(a=>a!==action && bindings[a]===key);
         if (other) return 'Tecla já usada em: '+labels[other]+'.';
         bindings[action]=key;
@@ -26,7 +26,7 @@ const tecnicos = (() => {
     function resolve(key) {
         key=normalize(key);
         if(key==='Escape') return 'Escape';
-        return Object.keys(bindings).find(a=>bindings[a]===key) || (aliases[key] ? key : null) || (['t','r'].includes(key)?key:null);
+        return Object.keys(bindings).find(a=>bindings[a]===key) || (aliases[key] ? key : null) || (['t','r','n'].includes(key)?key:null);
     }
     function display(key) {
         return ({' ':'Espaço',Escape:'Esc',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'})[key] || (key.length===1?key.toUpperCase():key);
@@ -134,6 +134,7 @@ const tecnicos = (() => {
         if(plain(s.position)&&Number.isFinite(s.position.x)&&Number.isFinite(s.position.y)&&s.position.x>=0&&s.position.x<=1448&&s.position.y>=0&&s.position.y<=1086)out.position={x:s.position.x,y:s.position.y,dir:integer(s.position.dir,3)};
         const m=s.mission;if(plain(m)&&Number.isInteger(m.dog)&&m.dog>=0&&m.dog<dogCatalog.length&&Number.isInteger(m.spot)&&m.spot>=0&&m.spot<4&&['search','return'].includes(m.stage))out.mission={dog:m.dog,spot:m.spot,stage:m.stage};
         out.advanced=avancado.clean(s.advanced);
+        out.mapOwned=s.mapOwned===true;out.village={met:{...(s.village?.met||{})},talks:{...(s.village?.talks||{})},completed:s.village?.completed===true};
         out.story=historia.clean(s.story);out.home=moradia.clean(s.home);
         out.companions=companheiros.clean(s.companions);out.ball=s.ball===true;out.accessories=vidaCanina.clean(s.accessories);
         out.training.maxXp=integer(s.training?.maxXp??out.training.xp,out.training.xp);
