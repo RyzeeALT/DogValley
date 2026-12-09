@@ -1,0 +1,17 @@
+/* Diário narrativo — usa a mesma fonte e molduras de madeira do jogo. */
+.tech-tabs {grid-template-columns:repeat(3,minmax(0,1fr));}
+.story-current {padding:12px;background:#fff0ce;border:3px solid #a87947;box-shadow:inset 0 -3px #dec28c;display:grid;gap:8px;}
+.story-current h3 {margin:0;color:#583b25;font-size:22px;}
+.story-current small {color:#765033;}
+.story-chapter {display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:center;padding:8px;background:#e6c58c;border:2px solid #ba8b51;}
+.story-chapter>span {display:grid;place-items:center;min-height:36px;background:#795034;color:#fff1cd;border:2px solid #533721;}
+.story-chapter.current {background:#fff0ce;border-color:#547a45;}
+.story-chapter.is-done>span {background:#547a45;}
+.story-chapter p {font-size:13px;margin:4px 0;}
+.story-chapter progress,.story-current progress {width:100%;height:12px;accent-color:#60894d;}
+.dex-hidden {filter:brightness(0);opacity:.52;object-fit:contain;image-rendering:pixelated;}
+.dog-heading img {width:96px;height:96px;}
+@media(max-width:600px){.dog-heading img{width:65px;height:65px}.story-current h3{font-size:18px}}
+
+/* Mapa esquemático das conexões — não há teletransporte por menu. */
+.world-diagram{display:grid;grid-template-columns:minmax(0,1fr) 15px minmax(0,1fr) 15px minmax(0,1fr);align-items:center;gap:4px;padding:6px;background:#c5a06d;border:2px solid #80502e}.world-node{min-width:0;border:2px solid #875a36;background:#f9e6b4;text-align:center;padding:3px;line-height:1.2}.world-node img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;image-rendering:pixelated;border:1px solid #785033}.world-node strong{font-size:12px;display:block;overflow-wrap:anywhere;margin-top:3px}.world-node small{display:block;color:#36592d;font-size:10px}.world-node.is-here{outline:2px solid #527741;background:#d7e7a0}.world-link{text-align:center;color:#593b27;font-weight:bold}.world-bottom{grid-column:1/-1;text-align:center;background:#f6dfaa;padding:4px;font-size:12px}

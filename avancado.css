@@ -1,0 +1,25 @@
+/* Ferramentas e HUD — mesma paleta de madeira dos menus. */
+#miniTools { position:absolute; right:12px; top:108px; z-index:3; width:166px; font:12px monospace; color:#563723; }
+#miniTools button { width:100%; padding:4px 6px; text-align:right; background:#f9e6b4; border:2px solid #71492f; color:#543923; }
+#miniMap { background:#f9e6b4; padding:6px; border:3px solid #71492f; box-shadow:3px 3px #2f261c; line-height:1.3; }
+#miniCanvas { width:100%; height:auto; display:block; border:2px solid #543923; image-rendering:pixelated; }
+#miniName { display:block; margin-bottom:5px; font-weight:bold; }
+#miniGoal { display:block; margin-top:5px; font-size:10px; }
+#debugTools,#photoTools { position:fixed; z-index:25; background:#f9e6b4; color:#40291e; border:3px solid #71492f; box-shadow:4px 4px #302018; padding:10px; font:12px monospace; line-height:1.5; }
+#debugTools { bottom:60px; left:12px; width:min(310px,90vw); }
+#debugStats { white-space:pre-wrap; margin:8px 0; }
+#debugTools button,#photoTools button { padding:5px 7px; margin:3px; border:2px solid #71492f; background:#f2cb87; color:#40291e; }
+#photoTools { bottom:12px; right:12px; }
+body.dv-photo > header,body.dv-photo > footer,body.dv-photo > .controls,body.dv-photo .quest-hud,body.dv-photo #worldPrompt,body.dv-photo #miniTools,body.dv-photo #techToast { visibility:hidden; }
+body.ui-open #miniTools,body.ui-open #debugTools,body:has(#shop:not([hidden])) #miniTools { visibility:hidden; }
+#miniMap[hidden],#photoTools[hidden],#debugTools[hidden]{display:none!important;}
+.dv-stats { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.dv-stats div { padding:10px;border:2px solid #bd8b55;background:#f4dca5; }
+.dv-stats strong { display:block;font-size:19px; }
+.dv-history { margin-top:12px; }
+.dv-history article { border-bottom:2px solid #d5b580;padding:8px 0; }
+.dv-history small { display:block;color:#785b40; }
+@media(max-width:600px){#miniTools{right:7px;top:105px;width:112px;}#miniMap{padding:4px;}#miniGoal{font-size:9px;}#debugTools{bottom:110px;}}
+/* Não cobre minimapa, relógio ou carteira com avisos temporários. */
+body:not(.ui-open) .tech-toast { top:auto; bottom:58px; right:14px; }
+@media(max-width:600px){body:not(.ui-open) .tech-toast{bottom:120px;right:7px;width:min(185px,49vw);font-size:11px;} .dv-stats {gap:5px;} .dv-stats div{padding:6px;} .dv-stats strong{font-size:15px;} }

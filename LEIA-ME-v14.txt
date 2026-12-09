@@ -1,0 +1,27 @@
+DOGVALLEY — v0.14 | Polimento ambiental e tela cheia
+
+COMO JOGAR
+Abra index.html no navegador. Não é necessário instalar bibliotecas.
+O jogo ocupa toda a área útil da janela. Para ocultar a interface do próprio navegador, use F11 (quando disponível).
+WASD / setas: andar. Shift: correr. E: interagir. Esc: fechar/levantar.
+M: som. T: avançar seis horas. R: alternar chuva (atalhos de teste).
+No celular, utilize o direcional e os botões contextuais.
+O áudio começa após a primeira interação do usuário.
+
+NOVIDADES
+- Câmera responsiva que preenche a janela sem moldura e sem esticar o mundo.
+- HUD sobreposto ao mapa, carteira, relógio e diálogos adaptados.
+- Novo lojista: 16 frames em quatro direções, cabelo penteado, piscada e rotina decorativa.
+- Poças em pontos das estradas, que crescem na chuva e secam depois.
+- Reflexos e ondas do rio e lago; respingos e ondulações das gotas.
+- Sombras projetadas pelo sol, janelas e lampiões iluminados.
+- Borboletas diurnas, vagalumes noturnos, relâmpagos e trovões.
+- Cães acumulam umidade e sacodem o corpo.
+- Temas musicais sintetizados para dia, noite e chuva; sons externos abafados na loja.
+- Vila Central e Campo do Sul permanecem inalterados em extensão.
+
+ATUALIZAÇÃO
+Este ZIP contém o projeto completo. Preserve sua pasta .git e quaisquer alterações locais que não estejam nesta versão. Faça backup antes de copiar os arquivos para o repositório. O jogo conserva a chave de salvamento da v0.8.
+
+VALIDAÇÃO
+Sintaxe JavaScript verificada. Chromium com assets incorporados: abertura e fechamento da loja, travessia da ponte nos dois sentidos, redimensionamento em 1920x1080, 390x844, 844x390 e 2560x1080, formação e secagem de poças e estado de umidade dos cães. Nenhum erro de JavaScript nesses testes. Qualidade do áudio e desempenho em outros aparelhos ainda dependem de testes manuais.
