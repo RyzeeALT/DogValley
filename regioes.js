@@ -76,7 +76,7 @@ const colisoesSul = [
     [956, 306, 160, 34], // Obstáculo
     [962, 362, 34, 32], // Cone
     [1092, 362, 34, 32], // Cone
-    [876, 468, 80, 74], // Placa
+    // A placa antiga foi removida. Props registra apenas as bases visíveis.
 ];
 
 const regioes = {

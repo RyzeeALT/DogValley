@@ -77,7 +77,7 @@ const interfaceDV = (() => {
         panel().querySelector('button:not(:disabled), input, select')?.focus({preventScroll:true});
     }
     function title() {
-        show('title','DogValley','Uma pequena vila. Grandes amizades.',`<div class="dv-characters"><img src="assets/player_0_0.png" alt=""><img class="dog" src="assets/dog_0_0.png" alt=""><img class="dog" src="assets/dog_0_4.png" alt=""></div><div class="dv-buttons">${btn('continueGame','Continuar','primary')}${btn('newGame','Novo jogo')}${btn('settingsGame','Configurações')}</div><p class="muted">Explore, cuide dos seus amigos e descubra a vila no seu ritmo.</p>`,`<span>v0.24 · Vida e animação</span><span>3 slots</span>`);
+        show('title','DogValley','Uma pequena vila. Grandes amizades.',`<div class="dv-characters"><img src="assets/player_0_0.png" alt=""><img class="dog" src="assets/dog_0_0.png" alt=""><img class="dog" src="assets/dog_0_4.png" alt=""></div><div class="dv-buttons">${btn('continueGame','Continuar','primary')}${btn('newGame','Novo jogo')}${btn('settingsGame','Configurações')}</div><p class="muted">Explore, cuide dos seus amigos e descubra a vila no seu ritmo.</p>`,`<span>v0.25.1 · Vida na Vila</span><span>3 slots</span>`);
         $ui('continueGame').disabled = !slots.some(Boolean);
         bind('continueGame', () => listSlots(false));
         bind('newGame', () => listSlots(true));

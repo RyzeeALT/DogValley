@@ -17,13 +17,14 @@ const interacoes = (() => {
                 { x: 964, y: 698, acesso: { x: 964, y: 728 } }
             ],
             placas: [
+                { x: 832, y: 427, titulo: 'Treinamento do Max', linhas: ['Área de agilidade a leste.', 'Siga até a entrada do cercado.', 'Pressione E no ponto de treino.'] },
                 { x: 1198, y: 652, titulo: 'Campo do Sul', linhas: ['Norte: ponte para a Vila Central.', 'Nordeste: treinamento de agilidade do Max.', 'Sudoeste: lago e área de descanso.'] }
             ]
         }
     };
     Object.assign(objetos,{"residencial":{"bancos":[{"x":450,"y":868,"acesso":{"x":450,"y":887}},{"x":994,"y":868,"acesso":{"x":994,"y":887}}],"placas":[{"x":576,"y":568,"titulo":"Bairro das Patas","linhas":["Norte: sua casa.","Oeste: Vila Central.","Leste: Bosque dos Achados."]}]},"bosque":{"bancos":[{"x":1060,"y":732,"acesso":{"x":1060,"y":776}}],"placas":[{"x":336,"y":696,"titulo":"Bosque dos Achados","linhas":["Oeste: Bairro das Patas.","Sul: Pradaria do Lago.","Nordeste: clareira da madeira."]}]},"pradaria":{"bancos":[{"x":768,"y":880,"acesso":{"x":768,"y":924}}],"placas":[{"x":620,"y":448,"titulo":"Pradaria do Lago","linhas":["Norte: Bosque dos Achados.","Oeste: Campo do Sul.","Leste: lago e píer."]}]},"casa":{"bancos":[],"placas":[]}});
     objetos.vila.placas[1].linhas=["Oeste: praça e Pet Shop.","Sul: Campo do Sul, pela ponte.","Leste: Bairro das Patas."];
-    objetos.campoSul.placas[0].linhas.push("Leste: Pradaria do Lago.");
+    objetos.campoSul.placas[1].linhas.push("Leste: Pradaria do Lago.");
     let descanso = null;
     let leitura = null;
     const sprite = new Image();

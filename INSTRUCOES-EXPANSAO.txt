@@ -1,8 +1,0 @@
-DOGVALLEY 0.10 — atualização de mapa, câmera e treinamento
-Extraia na raiz do projeto, mantendo os assets originais e style.css.
-WASD/setas: andar. Segure Shift enquanto anda para correr (teclado).
-Atravesse a ponte ao sul da vila. No Campo do Sul, vá até a entrada do cercado de treino (direita), pressione E e acerte a faixa verde nos três saltos de Max.
-Cada acerto: 10 XP e 3 moedas; 50 XP por nível. Recompensa salva ao terminar. Esc ou afastar-se cancela a sessão sem prêmio.
-Os mapas e os menus existentes são preservados. O treino usa o botão contextual existente.
-Arquivos novos: camera.js, treinamento.js, assets/run/*.png.
-Arquivos alterados: game.js, ambiente.js, index.html (scripts e instruções). Se sua versão do HTML mudou, inclua somente os dois scripts novos antes de game.js e ajuste o texto de controles.

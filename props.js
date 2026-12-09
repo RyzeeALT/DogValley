@@ -380,10 +380,13 @@ const propsMundo = (() => {
         }
     ]
 };
+    // Placa física do treinamento, fora da estrada e da entrada do cercado.
+    dados.campoSul.push({kind:'placa',x:790,y:355,w:84,h:72,base:427,
+        asset:'props/campoSul_placa_4',rect:[794,407,76,20],old:null,lamp:null});
     for (const [id, objetos] of Object.entries(dados)) {
         const reg = regioes[id];
         for (const o of objetos) {
-            const idx = reg.colisoes.findIndex(r => r.every((v,i) => v === o.old[i]));
+            const idx = o.old ? reg.colisoes.findIndex(r => r.every((v,i) => v === o.old[i])) : -1;
             if (idx >= 0) reg.colisoes[idx] = o.rect;
             else reg.colisoes.push(o.rect);
             o.img = new Image();

@@ -252,7 +252,7 @@ function collidesWithDog(x, y) {
 
 // Verifica se uma posição é acessível.
 function valid(x, y) {
-    return colisaoEstatica(regiaoAtual,x,y) && !collidesWithDog(x,y);
+    return colisaoEstatica(regiaoAtual,x,y) && !collidesWithDog(x,y) && !npcVila.collides(regiaoAtual,x,y);
 }
 
 // Cães respeitam obstáculos, o jogador e os outros cães; não entram na ponte.
@@ -274,7 +274,7 @@ function dentroDaLoja() {
 // Salva o progresso e atualiza o diário de aventura.
 function snapshot() {
     return { story:historia.snapshot(), home:moradia.snapshot(), balance, treats, kit, ball, accessories:vidaCanina.snapshot(), completed, mission, autoTreat,
-        training: treinamento.dados(), companions:companheiros.snapshot(), region: regiaoAtual,
+        training: treinamento.dados(), companions:companheiros.snapshot(), village: npcVila.snapshot(), region: regiaoAtual,
         position: { ...interacoes.posicaoSegura(p, valid), dir: p.dir }, world: clima.dados(), technical: tecnicos.snapshot(), advanced: avancado.snapshot() };
 }
 
@@ -296,7 +296,14 @@ function updateJournal() {
         const lar=moradia.target();
         if(lar&&moradia.snapshot().tracking){$('questTitle').textContent='Um lugar para chamar de lar';$('questText').textContent=lar.goal;return;}
         if(story){$('questTitle').textContent=story.title;$('questText').textContent=story.goal;return;}
-        if(historia.finished()){const lar=moradia.target();$('questTitle').textContent=lar?'Um lugar para chamar de lar':'Festa das Patas';$('questText').textContent=lar?.goal||'Campanha concluída! Faça pedidos da vila ou melhore sua casa.';return;}
+        if(historia.finished()){
+            const lar=moradia.target();
+            const vila=npcVila.progress();
+            if(!lar && !vila.complete){$('questTitle').textContent='Vida na vila';$('questText').textContent=`Conheça os moradores do vale (${vila.met}/${vila.total}).`;return;}
+            $('questTitle').textContent=lar?'Um lugar para chamar de lar':'Festa das Patas';
+            $('questText').textContent=lar?.goal||'Campanha concluída! Faça pedidos da vila, conheça moradores e melhore sua casa.';
+            return;
+        }
         $('questTitle').textContent = 'Um novo amigo';
         $('questText').textContent = completed
             ? `Missões concluídas: ${completed}. Ajude outro cachorro!`
@@ -556,9 +563,10 @@ function contextualAction() {
     const story=storyTarget();
     if(!treinamento.ativo() && story?.region===regiaoAtual && ['item','wait'].includes(story.kind) && distance(story)<55)return {type:'storyItem',anchor:story,label:historia.waiting()?'Aguarde em silêncio':story.choice};
     if(story?.kind==='dog'&&story.region===regiaoAtual&&distance(pets[story.dog])<92&&!treinamento.ativo())return {type:'dogCare',dog:story.dog,anchor:pets[story.dog],label:'Conversar com '+pets[story.dog].name};
+    const npcAction = npcVila.action(p, regiaoAtual);
     if (!naVila()) {
         if (noCampo()&&treinamento.ativo()) return treinamento.acao(p);
-        return objeto || (noCampo()?treinamento.acao(p):null) || cachorroProximo();
+        return objeto || (noCampo()?treinamento.acao(p):null) || npcAction || cachorroProximo();
     }
     if (objeto) return objeto;
     if (nearCounter()) return { type: 'shop', label: 'Abrir Pet Shop' };
@@ -571,9 +579,9 @@ function contextualAction() {
             return { type: 'deliver', label: `Entregar a ${dog.name}` };
         }
         const i=companheiros.ativo();
-        return i!==null&&distance(pets[i])<105?{type:'dogCare',dog:i,anchor:pets[i],label:'Cuidar de '+pets[i].name}:null;
+        return i!==null&&distance(pets[i])<105?{type:'dogCare',dog:i,anchor:pets[i],label:'Cuidar de '+pets[i].name}:npcAction;
     }
-    return cachorroProximo();
+    return npcAction || cachorroProximo();
 }
 function cachorroProximo(){
     const nearby = pets.map((dog, index) => ({ index, distance: caesDaRegiao().includes(dog)?distance(dog):Infinity }))
@@ -619,6 +627,20 @@ function interact() {
             storyItemAction();return;
         case 'shop':
             storyShop();return;
+        case 'npc': {
+            const chat = npcVila.talk(action.npc, { rain: clima.intensidade() > .2, night: clima.noite(), hour: clima.hora() });
+            if (!chat) return;
+            if (chat.reward) {
+                balance += chat.reward;
+                effects.push({ x: action.anchor.x, y: action.anchor.y - 65, start: clock, value: chat.reward });
+                avancado.record('care', `${chat.name} · conversa`, chat.reward);
+                tecnicos.notify(chat.completedNow ? 'Vida na vila' : 'Novo morador conhecido', chat.completedNow ? `Comunidade completa! +${chat.reward} moedas` : `${chat.name} compartilhou dicas. +${chat.reward} moedas`);
+            }
+            $('status').textContent = `Você conversou com ${chat.name}.`;
+            interfaceDV.talk({ name: `${chat.name} · ${chat.role}`, portrait: chat.portrait, text: chat.text, choices: [{ label: 'Continuar' }] });
+            save();
+            return;
+        }
         case 'start':
         case 'dogCare': {
             const i=action.dog,dog=pets[i];if(companheiros.conhecer(i))save();const f=companheiros.ficha(i);
@@ -894,6 +916,12 @@ function frame(realTime) {
         }
     }
 
+    npcVila.update(dt,regiaoAtual,p,(n,x,y)=>colisaoEstatica(n.region,x,y)
+        && !corredorSaida(n.region,x,y,140)
+        && Math.hypot(x-p.x,y-p.y)>40
+        && !caesDaRegiao().some(d=>Math.hypot(x-d.x,y-d.y)<40)
+        && !npcVila.visible(n.region).some(o=>o!==n&&Math.hypot(x-o.x,y-o.y)<50));
+    const moradoresVisiveis = npcVila.visible(regiaoAtual);
     const cachorrosVisiveis = caesDaRegiao();
     const parceiro=caoAtivo();
     companheiros.tick(dt,p,clima.intensidade(),!!interacoes.pose(t)?.sentado,dentroDaLoja());
@@ -963,6 +991,10 @@ function frame(realTime) {
     }
 
     // Sombras de contato no chão, antes dos sprites.
+    for(const n of moradoresVisiveis){
+        iluminacao.projetada(g,n.x,n.y,40,82,sol,clima.noite(),clima.intensidade());
+        iluminacao.sombra(g,n.x,n.y,40);
+    }
     for (const d of cachorrosVisiveis) {
         iluminacao.projetada(g,d.x,d.y,52,60,sol,clima.noite(),clima.intensidade());
         iluminacao.sombra(g, d.x, d.y, 52, poses.get(d).salto);
@@ -977,6 +1009,14 @@ function frame(realTime) {
     let actors = [
         ...vegetacao.atores(g, regiaoAtual, t, clima.intensidade()),
         ...propsMundo.atores(g, regiaoAtual),
+        ...moradoresVisiveis.map(n => ({
+            y: n.y,
+            render: () => {
+                const sprite = npcVila.sprite(n.id, n.dir, n.frame);
+                if (!sprite) return;
+                draw(sprite, n.x, n.y, 72, 90);
+            }
+        })),
         ...cachorrosVisiveis.map(d => ({
             y: d.y,
             render: () => {
@@ -1019,7 +1059,7 @@ function frame(realTime) {
     polimento.insetos(g, regiaoAtual, t, clima.intensidade(), clima.noite());
     clima.desenharChuva(g, abrigado);
 
-    if (noCampo()) treinamento.renderizar(g, t);
+    if (noCampo() && (treinamento.ativo() || treinamento.perto(p))) treinamento.renderizar(g, t);
 
     // Mostra a ação contextual dentro do próprio mapa.
     const action = $('shop').hidden && !transicao && !avancado.locked() && !avancado.photo ? contextualAction() : null;
@@ -1084,7 +1124,7 @@ function carregarSlot(data = {}) {
         && Number.isInteger(data.mission.spot) && toySpots[data.mission.spot]
         && ['search','return'].includes(data.mission.stage)) mission = { ...data.mission };
     treinamento.carregar(data.training);
-    companheiros.carregar(data.companions);vidaCanina.carregar(data.accessories);
+    companheiros.carregar(data.companions);vidaCanina.carregar(data.accessories); npcVila.load(data.village);
     pets.forEach((d,i) => { Object.assign(d, origensCaes[i]); delete d.happy; d.walk=false; });
     vida.limpar([...pets, treinamento.cao]);
     clima.carregar(data.world); polimento.limpar(); ambiente.limpar();

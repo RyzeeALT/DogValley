@@ -1,19 +1,25 @@
-# DogValley v0.24 — Polimento, vida e animação
+# DogValley v0.25.1 — Correções dos NPCs e treinamento
+
+- 96 frames recortados novamente com transparência original, sem apagar contornos escuros. Escala e base dos pés padronizadas; direções do treinador corrigidas.
+- NPCs caminham por pontos locais com pausas, orientação pelo deslocamento real e verificação de obstáculos; param para conversar. Colisões limitadas aos pés, sem bloqueio nas saídas.
+- Removida a colisão antiga da placa do Campo do Sul. Nova placa física de treinamento ao lado oeste do cercado; painel de XP aparece somente perto da estação ou durante treino.
+- Saves e conteúdo anteriores preservados. Exporte o save antes de atualizar. Em implantação web, recarregue com Ctrl+F5 para evitar cache antigo.
+
+# DogValley v0.25 — Vida na Vila
 
 ## Novidades
-- Pingo, Churros e Yuki: 48 frames de caminhada reconstruídos dos spritesheets aprovados, com paleta reduzida, fundo transparente e base fixa.
-- 65 atlas de animações (5 tipos de cão × 13 estados, incluindo poses repetidas), mais 64 frames do jogador. Os atlas são carregados antecipadamente e as células são armazenadas em cache quando usadas.
-- Estados: idle, corrida, sentar, dormir, farejar, cavar, dar a pata, sacudir, comer, felicidade, rolar, piscar e bocejar. A caminhada utiliza os sprites existentes; a distância efetivamente percorrida controla os passos. As poses adicionais são derivadas dos sprites, não desenhos totalmente novos.
-- Novo comando Rolar no menu Meus cães. Mantém os requisitos de adoção, proximidade, energia e intervalo dos truques anteriores.
-- Rotinas locais influenciadas por horário, chuva e personalidade; cães mais ativos passeiam e brincam mais, os tranquilos descansam mais. As rotinas não incluem trajetos longos nem interações físicas completas entre cães.
-- Câmera com antecipação suave, partículas de carinho/recompensa, contador de moedas interpolado, sons sintetizados, transições de menu, fumaça, neblina leve, bandeiras da festa com vento, porta animada, água e respingos refinados. Música existente com variações de tonalidade por região.
-- Os mapas, história, reformas e formatos de salvamento da v0.23.2 permanecem. A fonte pixel art global também.
+- Seis NPCs inéditos espalhados pelas regiões: Rosa (florista), Dra. Lila (veterinária), Theo (treinador), Mauro (carpinteiro), Íris (pesquisadora) e Seu Nilo (pescador).
+- Integração direta dos sprites aprovados para os moradores: cada folha foi recortada em 16 frames, com fundo transparente e mapeamento para as quatro direções do jogo.
+- Novo objetivo de pós-campanha no HUD: **Vida na vila**. Depois da Festa das Patas, o diário passa a sugerir conhecer os moradores do vale.
+- Conversas contextuais com recompensas na primeira visita. Falar com todos os moradores concede um bônus extra e reforça a sensação de comunidade.
+- Movimentação ambiente simples para os NPCs (pequeno vai-e-vem e animação de caminhada), deixando vila e regiões secundárias menos vazias.
+- O restante da base da v0.24 foi preservado: nove cães, truques, moradia, regiões expandidas, clima, minimapa, diário e fonte pixel global.
 
 ## Executar
-Extraia o ZIP completo e abra `index.html` em seu navegador. Se o navegador bloquear arquivos locais, use `python -m http.server 8000` na pasta e acesse `http://localhost:8000`. Exportar o save na versão anterior e importar no mesmo slot é recomendado caso o navegador trate cada pasta como origem diferente.
+Extraia o ZIP completo e abra `index.html` em um navegador. Se preferir, rode `python -m http.server 8000` na pasta e abra `http://localhost:8000`.
 
 ## Testes e limites
-Todos os módulos passaram por `node --check`. O Chromium foi testado com recursos incorporados e armazenamento em memória: novo jogo, movimento, adoção preparada, rolar, pausa, salvamento e dez travessias correndo. A navegação local direta foi bloqueada pelo ambiente de testes. Desempenho, áudio e campanha integral precisam de verificação manual. As animações são uma primeira revisão; algumas ainda usam poses derivadas e os temas musicais não são gravações de instrumentos. Não foram criados mapas nem NPCs novos nesta versão.
+Os scripts novos passaram por `node --check`. Esta versão foi preparada para manter compatibilidade com o save da v0.24. Ainda vale testar manualmente a exploração completa, o salvamento local do navegador e a distribuição exata dos NPCs no seu fluxo de jogo.
 
 ## Histórico anterior
 # DogValley v0.23.2 — Correções do mundo
