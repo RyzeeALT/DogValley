@@ -63,6 +63,7 @@ const interfaceDV = (() => {
     const bind = (id, callback) => { $ui(id).onclick = callback; };
     const status = () => storageError ? 'Armazenamento indisponível: progresso apenas nesta sessão.' : 'Salvamento local neste navegador.';
     function show(name, title, subtitle, content, footer = '') {
+        stopDialogue();
         screen = name;
         api?.clear();
         overlay().hidden = false;
@@ -77,7 +78,7 @@ const interfaceDV = (() => {
         panel().querySelector('button:not(:disabled), input, select')?.focus({preventScroll:true});
     }
     function title() {
-        show('title','DogValley','Uma pequena vila. Grandes amizades.',`<div class="dv-characters"><img src="assets/player_0_0.png" alt=""><img class="dog" src="assets/dog_0_0.png" alt=""><img class="dog" src="assets/dog_0_4.png" alt=""></div><div class="dv-buttons">${btn('continueGame','Continuar','primary')}${btn('newGame','Novo jogo')}${btn('settingsGame','Configurações')}</div><p class="muted">Explore, cuide dos seus amigos e descubra a vila no seu ritmo.</p>`,`<span>v0.26.2 · Vale Vivo</span><span>3 slots</span>`);
+        show('title','DogValley','',`<div class="dv-buttons">${btn('continueGame','Continuar')}${btn('newGame','Novo jogo')}${btn('settingsGame','Configurações')}</div>`);
         $ui('continueGame').disabled = !slots.some(Boolean);
         bind('continueGame', () => listSlots(false));
         bind('newGame', () => listSlots(true));
@@ -99,7 +100,6 @@ const interfaceDV = (() => {
                 api.load(data);
                 resume();
                 save(api.snapshot());
-                if (newGame || !slot) tecnicos.notify("Bem-vindo!", "Comece andando pela vila. Abra o Diário ("+tecnicos.hint("j")+") para acompanhar o tutorial.");
             };
             bind('slot'+i, () => {
                 if (newGame && slot) confirmMenu(`Substituir o progresso do slot ${i+1}?`, loadSlot, () => listSlots(newGame));
@@ -126,19 +126,81 @@ const interfaceDV = (() => {
         bind('acceptConfirm', () => { cancelConfirmation = null; accept(); });
     }
     function resume() {
+        stopDialogue();
         screen = 'game'; overlay().hidden = true; document.body.classList.remove('ui-open');
         api.clear(); api.pause(false); api.focus();
     }
     function pause() {
         if (current < 0) return;
-        show('pause','Pausa','O mundo está em pausa.',`<div class="dv-buttons">${btn('resumeGame','Continuar','primary')}${btn('pauseBag','Mochila')}${btn('pauseDogs','Meus cães')}${btn('pauseJournal','Diário')}${btn('backupGame','Exportar save')}${btn('saveGame','Salvar jogo')}${btn('pauseSettings','Configurações')}${btn('exitGame','Salvar e voltar ao início')}</div><p id="saveNotice" class="muted">Slot 0${current+1} · ${status()}</p>`);
+        const sign = (id,label,icon,cls='')=>btn(id,`<img src="assets/${icon}.png" alt="">${label}`,'trail-action '+cls);
+        const trail = [
+            sign('resumeGame','Continuar','ui/arrow','primary'),
+            sign('pauseJournal','Diário','ui/save'),
+            sign('pauseDogs','Meus cães','ui/paw'),
+            sign('pauseBag','Mochila','ui/bag'),
+            sign('pauseWardrobe','Guarda-roupa','casa_v261/wardrobe'),
+            sign('pauseMap','Mapa do vale','world262/map_icon'),
+            sign('pauseSettings','Configurações','ui/gear'),
+            sign('saveGame','Salvar jogo','ui/save'),
+            sign('backupGame','Exportar save','ui/save'),
+            sign('exitGame','Salvar e voltar ao início','ui/exit')
+        ].join('');
+        show('pause','Pausa','',`<div class="trail-menu">${trail}</div><p id="saveNotice" role="status" class="muted"></p>`);
+        bind('pauseWardrobe',()=>wardrobe('pause'));
         bind('resumeGame',resume); bind('pauseBag',()=>inventory('pause')); bind('pauseDogs',()=>dogsMenu('pause'));
+        $ui('pauseMap').disabled = !api.snapshot().mapOwned;
+        bind('pauseMap',paperMap);
         bind('saveGame',()=>{$ui('saveNotice').textContent=save(api.snapshot())?'Progresso salvo!':'Não foi possível salvar no navegador.';});
         bind('pauseSettings',()=>options('pause'));
         bind('pauseJournal',()=>journal('pause'));
         bind('backupGame',()=>{save(api.snapshot());tecnicos.exportFile(api.snapshot(),current);});
         bind('exitGame',()=>{const exit=()=>{current=-1;title();};if(save(api.snapshot())) exit();else confirmMenu('Não foi possível salvar. Voltar ao início mesmo assim?',exit,pause);});
     }
+    function wardrobe(origin='game') {
+        back=origin;
+        const draft=figurino.limpar(api.snapshot().appearance);
+        const categories={cabelo:'Cabelo',roupa:'Roupa',calcado:'Calçados'};
+        const directions=[0,1,3,2];
+        const views=['Frente','Lado direito','Costas','Lado esquerdo'];
+        let view=0;
+        const pieces=Object.entries(categories).map(([type,label])=>`<fieldset><legend>${label}</legend>
+            <div class="piece-options">${Object.entries(figurino.catalogo[type]).map(([id,item])=>
+                btn('piece-'+id,`<canvas id="sample-${id}" width="40" height="50" aria-hidden="true"></canvas><span>${item.nome}</span>`,'piece')
+            ).join('')}</div></fieldset>`).join('');
+        show('wardrobe','Guarda-roupa','',`<div class="wardrobe">
+            <div class="fitting-room">
+                <div class="wardrobe-mirror"><canvas id="fittingSprite" width="40" height="50" role="img" aria-label="Prévia do personagem"></canvas></div>
+                <div class="wardrobe-facing">${btn('turnLeft','◀')}${btn('turnRight','▶')}<span id="fittingView" aria-live="polite"></span></div>
+            </div><div class="wardrobe-options">${pieces}</div></div>`,
+            `${btn('wardrobeBack','Voltar')}<span id="wardrobeMessage" role="status" class="wardrobe-message"></span>${btn('wardrobeApply','Aplicar','primary')}`);
+        function preview() {
+            const dir=directions[view];
+            $ui('fittingView').textContent=views[view];
+            api.previewStyle($ui('fittingSprite'),draft,dir);
+        }
+        function selection() {
+            for(const type of Object.keys(categories)) for(const id of Object.keys(figurino.catalogo[type])) {
+                $ui('piece-'+id).setAttribute('aria-pressed',String(draft[type]===id));
+                api.previewStyle($ui('sample-'+id),{...draft,[type]:id},0);
+            }
+        }
+        function choose(type,id) {
+            draft[type]=id;
+            $ui('wardrobeMessage').textContent='';
+            preview();selection();
+        }
+        for(const type of Object.keys(categories)) for(const id of Object.keys(figurino.catalogo[type])) bind('piece-'+id,()=>choose(type,id));
+        $ui('turnLeft').setAttribute('aria-label','Girar para a esquerda');
+        $ui('turnRight').setAttribute('aria-label','Girar para a direita');
+        bind('turnLeft',()=>{view=(view+3)%4;preview();});
+        bind('turnRight',()=>{view=(view+1)%4;preview();});
+        bind('wardrobeBack',()=>origin==='pause'?pause():resume());
+        bind('wardrobeApply',()=>{
+            $ui('wardrobeMessage').textContent=api.applyStyle(draft)?'Visual salvo.':'Visual aplicado nesta sessão.';
+        });
+        preview();selection();
+    }
+
     function options(origin) {
         back=origin;
         const range=(k,label)=>`<div class="dv-setting"><label for="opt-${k}">${label}<span id="val-${k}">${settings[k]}%</span></label><input id="opt-${k}" type="range" min="0" max="100" value="${settings[k]}"></div>`;
@@ -151,7 +213,7 @@ const interfaceDV = (() => {
         bind('settingsBack',()=>origin==='title'?title():pause());
         bind('editControls',()=>controlsMenu(origin));
     }
-    function inventory(origin='game', item=selected) {
+    function inventory(origin='game', item=selected, notice='') {
         back=origin; selected=item;
         api.techEvent('bag');
         const data=api.snapshot();
@@ -161,14 +223,21 @@ const interfaceDV = (() => {
             {id:'ball',name:'Bolinha',img:'toy',qty:data.ball?1:0,desc:'Item permanente. Libera a brincadeira de buscar bolinha com o companheiro ativo.'},
             {id:'map',name:'Mapa do vale',img:'world262/map_icon',qty:data.mapOwned?1:0,desc:'Mapa permanente comprado de Seu Nilo. Abra com a tecla M.'},
             {id:'mission',name:'Brinquedo perdido',img:'toy',qty:data.mission?.stage==='return'?1:0,desc:'Item de missão. Devolva ao cachorro que o perdeu.'},
-            ...dogAccessories.map(a=>({id:a.id,name:a.name,img:a.id,qty:data.accessories?.[a.id]?1:0,desc:'Equipe pelo menu Meus cães.'}))
+            ...dogAccessories.map(a=>({id:a.id,name:a.name,img:a.id,qty:data.accessories?.[a.id]?1:0,desc:'Equipe pelo menu Meus cães.'})),
+            ...achados.goods.map(a=>({id:a.id,name:a.name,img:a.image,qty:data.achados.qtd[a.id],desc:a.description,effect:a.effect})),
+            {id:'pedra',name:'Pedra de rio',img:'itens/pedra',qty:data.achados.recolhidos.length,desc:'Lembrança encontrada junto à Cachoeira do Vale.'}
         ];
         const selectedItem=items.find(i=>i.id===item)||items[0];
-        const cells=items.map(i=>`<button id="item-${i.id}" aria-label="${i.name}: ${i.qty}" class="${i.qty ? '' : 'is-empty'}" aria-pressed="${i.id===item}"><img src="assets/${i.img}.png" alt=""><span class="qty">${i.qty}</span></button>`).join('')+'<div class="empty"></div>'.repeat(12-items.length);
-        const action=item==='treat'?btn('itemUse',data.autoTreat!==false?'Reservar petiscos':'Ativar uso nas entregas','primary'):'';
-        const itemState=item==='treat'?(data.autoTreat!==false?'Uso nas entregas: ativado':'Uso nas entregas: reservado'):item==='kit'?(data.kit?'Bônus ativo':'Ainda não adquirido'):item==='ball'?(data.ball?'Pronta para brincar':'Ainda não adquirida'):dogAccessories.some(a=>a.id===item)?(selectedItem.qty?'Disponível em Meus cães':'Ainda não adquirido'):selectedItem.qty?'Pronto para entregar':'Nenhum item coletado';
-        show('inventory','Mochila',`${data.balance} moedas · ${items.filter(i=>i.qty>0).length}/12 espaços ocupados`,`<div class="dv-grid">${cells}</div><div class="dv-details"><strong>${selectedItem.name} × ${selectedItem.qty}</strong><p>${selectedItem.desc}</p><p class="muted">${itemState}</p>${action}${item==='treat'&&data.treats?btn('feedFromBag','Alimentar companheiro'):''}</div>`,`${btn('bagBack','Voltar')}<span>Selecione um espaço</span>`);
+        const slots=Math.ceil(items.length/4)*4;
+        const cells=items.map(i=>`<button id="item-${i.id}" aria-label="${i.name}: ${i.qty}" class="${i.qty ? '' : 'is-empty'}" aria-pressed="${i.id===item}"><img src="assets/${i.img}.png" alt=""><span class="qty">${i.qty}</span></button>`).join('')+'<div class="empty"></div>'.repeat(slots-items.length);
+        const action=item==='treat'?btn('itemUse',data.autoTreat!==false?'Reservar petiscos':'Ativar uso nas entregas','primary'):selectedItem.effect?btn('useGood','Usar no companheiro','primary'):'';
+        const itemState=notice||(selectedItem.effect?(companheiros.ativo()===null?'Leve um companheiro para usar.':selectedItem.qty?'Disponível':'Nenhum na mochila'):item==='pedra'?'Achado da cachoeira':item==='treat'?(data.autoTreat!==false?'Uso nas entregas: ativado':'Uso nas entregas: reservado'):item==='kit'?(data.kit?'Bônus ativo':'Ainda não adquirido'):item==='ball'?(data.ball?'Pronta para brincar':'Ainda não adquirida'):dogAccessories.some(a=>a.id===item)?(selectedItem.qty?'Disponível em Meus cães':'Ainda não adquirido'):selectedItem.qty?'Pronto para entregar':'Nenhum item coletado');
+        show('inventory','Mochila',`${data.balance} moedas · ${items.filter(i=>i.qty>0).length}/${slots} espaços ocupados`,`<div class="dv-grid">${cells}</div><div class="dv-details"><strong>${selectedItem.name} × ${selectedItem.qty}</strong><p>${selectedItem.desc}</p><p class="muted">${itemState}</p>${action}${item==='treat'&&data.treats?btn('feedFromBag','Alimentar companheiro'):''}</div>`,`${btn('bagBack','Voltar')}<span>Selecione um espaço</span>`);
         items.forEach(i=>bind('item-'+i.id,()=>inventory(origin,i.id)));
+        if(selectedItem.effect){
+            $ui('useGood').disabled=!selectedItem.qty || companheiros.ativo()===null;
+            bind('useGood',()=>{const used=api.useGood(item);inventory(origin,item,used?'Usado no companheiro.':'Item indisponível.');});
+        }
         if(item==='treat') {
             bind('itemUse',()=>{api.toggleTreat();inventory(origin,item);});
             if(data.treats){
@@ -205,21 +274,62 @@ const interfaceDV = (() => {
         }
         bind('dogsBack',()=>origin==='pause'?pause():resume());
     }
+    function stopDialogue() {
+        if (!dialogue) return;
+        clearTimeout(dialogue.timer);
+        dialogue = null;
+    }
     function talk(config) {
-        dialogue=config;
-        show('dialogue',clean(config.name),'Conversa',`<div class="dv-dialogue"><img src="${config.portrait}" alt=""><p>${clean(config.text)}</p></div><div class="dv-buttons">${config.choices.map((c,i)=>btn('choice'+i,clean(c.label),i===0?'primary':'')).join('')}</div>`);
-        config.choices.forEach((c,i)=>bind('choice'+i,()=>{dialogue=null;resume();c.action?.();}));
+        show("dialogue", clean(config.name), "",
+            `<div class="conversation-layout"><div class="conversation-page">
+                <div class="conversation-line"><p id="spoken" aria-hidden="true"></p><span class="sr-only">${clean(config.text)}</span></div>
+                <button id="revealLine" class="conversation-reveal" type="button" title="Mostrar fala inteira (Espaço)" aria-label="Mostrar fala inteira">▾</button>
+                <div id="responses" class="conversation-choices" hidden>${config.choices.map((choice,i)=>btn("choice"+i,clean(choice.label))).join("")}</div>
+            </div><div class="conversation-speaker"><img src="${clean(config.portrait)}" alt=""><span class="conversation-name">${clean(config.name)}</span>${config.role?`<small>${clean(config.role)}</small>`:""}</div></div>`);
+        const spoken = $ui("spoken");
+        const letters = Array.from(config.text.normalize("NFC"));
+        const line = {timer:null, finish() {
+            if (dialogue !== line || $ui("revealLine").hidden) return;
+            clearTimeout(line.timer);
+            spoken.textContent = letters.join("");
+            $ui("revealLine").hidden = true;
+            $ui("responses").hidden = false;
+            $ui("choice0")?.focus({preventScroll:true});
+        }};
+        dialogue = line;
+        config.choices.forEach((choice,i)=>bind("choice"+i,()=>{
+            if (dialogue !== line || $ui("responses").hidden) return;
+            resume();
+            choice.action?.();
+        }));
+        bind("revealLine", line.finish);
+        let index = 0;
+        function typeNext() {
+            if (dialogue !== line) return;
+            if (index >= letters.length) { line.finish(); return; }
+            const letter = letters[index++];
+            spoken.textContent += letter;
+            if (/\p{L}/u.test(letter)) sons.fala(config.voice ?? config.name.length, index);
+            line.timer = setTimeout(typeNext, /[.!?]/.test(letter) ? 115 : 27);
+        }
+        typeNext();
     }
     function paperMap(){
         if(!api.snapshot().mapOwned)return false;
-        const data=api.snapshot(), p={vila:[60,72],residencial:[176,72],bosque:[292,72],campoSul:[60,177],pradaria:[292,177],casa:[216,161]}[data.region];
-        const q=data.position||{x:724,y:543};const x=p[0]+(data.region==='casa'?4:q.x/1448*88),y=p[1]+(data.region==='casa'?4:q.y/1086*66);
+        const data=api.snapshot(), p={vila:[60,72],residencial:[176,72],bosque:[292,72],campoSul:[60,177],pradaria:[292,177],casa:[216,161],cachoeira:[34,112]}[data.region];
+        const q=data.position||{x:724,y:543};const fixed=['casa','cachoeira'].includes(data.region);
+        const x=p[0]+(fixed?4:q.x/1448*88),y=p[1]+(fixed?4:q.y/1086*66);
         const names=[['Vila Central',104,63],['Bairro das Patas',220,63],['Bosque',336,63],['Campo do Sul',104,168],['Pradaria do Lago',336,168],['Casa',220,187]];
-        show('paperMap','Mapa do vale','',`<div class="paper-map-art"><img src="assets/world262/map_paper.png" alt="Mapa das cinco regiões, com a casa ligada ao bairro e as mãos do jogador segurando o papel"><span class="paper-title">DOGVALLEY</span>${names.map(([n,x,y])=>`<span class="paper-label" style="left:${x/440*100}%;top:${y/304*100}%">${n}</span>`).join('')}<span class="paper-pin" style="left:${x/440*100}%;top:${y/304*100}%" title="Você está aqui"></span><span class="paper-legend">● Você está aqui</span></div>`,btn('closePaper','Fechar · '+tecnicos.hint('m')+' / Esc'));
+        show('paperMap','Mapa do vale','',`<div class="paper-map-art"><img src="assets/world262/map_paper.png" alt="Mapa do vale com a Cachoeira a oeste da Vila Central"><span class="paper-title">DOGVALLEY</span><span class="paper-label paper-cachoeira" style="left:8.5%;top:34%">Cachoeira ↙</span>${names.map(([n,x,y])=>`<span class="paper-label" style="left:${x/440*100}%;top:${y/304*100}%">${n}</span>`).join('')}<span class="paper-pin" style="left:${x/440*100}%;top:${y/304*100}%" title="Você está aqui"></span><span class="paper-legend">● Você está aqui</span></div>`,btn('closePaper','Fechar · '+tecnicos.hint('m')+' / Esc'));
         bind('closePaper',resume);return true;
     }
     function key(e) {
         if(screen==='game') return false;
+        if (screen==='dialogue' && (e.code==='Space' || e.key===' ')) {
+            e.preventDefault();
+            if (!e.repeat) dialogue?.finish();
+            return true;
+        }
         if(screen==='paperMap'&&!e.repeat&&(tecnicos.resolve(e.key)==='m'||e.key==='Escape')){e.preventDefault();resume();return true;}
         if (captureAction) {
             e.preventDefault();
@@ -232,12 +342,12 @@ const interfaceDV = (() => {
         }
         if(e.key==='Escape'&&!e.repeat){e.preventDefault();
             if(screen==='pause') resume();
-            else if(screen==='inventory'||screen==='dogs') back==='pause'?pause():resume();
+            else if(screen==='inventory'||screen==='dogs'||screen==='wardrobe') back==='pause'?pause():resume();
             else if(screen==='settings') back==='title'?title():pause();
             else if(screen==='slots') title();
             else if(screen==='controls') options(back);
             else if(screen==='journal') back==='pause'?pause():resume();
-            else if(screen==='dialogue'){dialogue=null;resume();}
+            else if(screen==='dialogue') resume();
             else if(screen==='confirm'){const cancel=cancelConfirmation;cancelConfirmation=null;cancel?.();}
         }
         if (['ArrowUp','ArrowDown'].includes(e.key) && document.activeElement?.tagName === 'BUTTON') {
@@ -281,7 +391,9 @@ const interfaceDV = (() => {
         back=origin;
         if(tecnicos.rollover())save(api.snapshot());
         const data=tecnicos.snapshot();
-        const tabs=`<div class="tech-tabs">${btn('tabStory','História',tab==='story'?'primary':'')}${btn('tabDaily','Diárias',tab==='daily'?'primary':'')}${btn('tabGuide','Tutorial',tab==='guide'?'primary':'')}${btn('tabAwards','Conquistas',tab==='awards'?'primary':'')}${btn('tabStats','Estatísticas',tab==='stats'?'primary':'')}${btn('tabDex','DogDex',tab==='dex'?'primary':'')}${btn('tabHome','Moradia',tab==='home'?'primary':'')}</div>`;
+        const index = [ ['story','História'], ['daily','Diárias'], ['awards','Conquistas'],
+            ['dex','DogDex'], ['home','Moradia'], ['stats','Estatísticas'], ['guide','Guias'] ];
+        const tabs=index.map(([key,label])=>`<button type="button" id="tab-${key}"${tab===key?' aria-current="page"':''}>${label}</button>`).join('');
         let content='';
         if(tab==='story') {
             const st=historia.snapshot();const step=historia.current();const chapters=['Uma vila esquecida','A alegria de Pingo','O segredo de Churros','A confiança de Yuki','A Festa das Patas'];
@@ -291,7 +403,7 @@ const interfaceDV = (() => {
         } else if(tab==='home') {
             const home=moradia.snapshot(), target=moradia.target(), here=api.snapshot().region;
             const node=id=>`<div class="world-node ${here===id?'is-here':''}"><img src="assets/${regioes[id].imagem}.png" alt=""><strong>${regioes[id].nome}</strong>${here===id?'<small>VOCÊ ESTÁ AQUI</small>':''}</div>`;
-            const world=api.snapshot().mapOwned?`<div class="world-diagram">${node('vila')}<span class="world-link">↔</span>${node('residencial')}<span class="world-link">↔</span>${node('bosque')}<span class="world-link">↕</span><span></span><span class="world-link">↕</span><span></span><span class="world-link">↕</span>${node('campoSul')}<span></span>${node('casa')}<span></span>${node('pradaria')}<div class="world-bottom">Campo do Sul ↔ Pradaria do Lago</div></div>`:'<p>Compre o mapa de Seu Nilo na Pradaria do Lago por 150 moedas.</p>';
+            const world=api.snapshot().mapOwned?`<div class="world-diagram">${node('vila')}<span class="world-link">↔</span>${node('residencial')}<span class="world-link">↔</span>${node('bosque')}<span class="world-link">↕</span><span></span><span class="world-link">↕</span><span></span><span class="world-link">↕</span>${node('campoSul')}<span></span>${node('casa')}<span></span>${node('pradaria')}<div class="world-bottom">Cachoeira do Vale ↔ Vila Central<br>Campo do Sul ↔ Pradaria do Lago</div></div>`:'<p>Compre o mapa de Seu Nilo na Pradaria do Lago por 150 moedas.</p>';
             content=`<div class="story-current"><small>UM LUGAR PARA CHAMAR DE LAR</small><h3>${home.stage===2?'Minha casa':'O começo de um lar'}</h3><p>${target?.goal||'Visite o caderno de casa para aceitar pedidos e comprar melhorias.'}</p><p>Madeira: ${home.wood?'1/1':'0/1'} · Flores: ${home.flowers?'1/1':'0/1'}</p><p>Pedidos entregues: ${home.orders}</p></div>${target?btn('trackHome',home.tracking?'Acompanhando moradia':'Acompanhar moradia','primary'):''}<h3>Mapa do vale</h3>${world}<h3>Regiões do vale</h3>${Object.entries(regioes).map(([id,r])=>`<div class="tech-task"><strong>${r.nome}</strong><span>${['vila','campoSul'].includes(id)||home.visits.includes(id)?'Conhecida':'A explorar'}</span></div>`).join('')}<h3>Melhorias (${home.upgrades.length}/3)</h3>${moradia.melhorias.map(m=>`<div class="tech-task"><div><strong>${m.nome}</strong><p>${m.desc}</p><p>${home.upgrades.includes(m.id)?'Adquirida':m.preco+' moedas'}</p></div></div>`).join('')}`;
         } else if(tab==='daily') {
             content=`<p class="muted">${tecnicos.dateKey().split('-').reverse().join('/')} · Renova à meia-noite local.</p>`+tecnicos.tasks().map(task=>`<div class="tech-task"><div><strong>${task.title}</strong><p>${task.desc}</p><progress max="${task.target}" value="${task.progress}"></progress><p>${task.progress}/${task.target} · ${task.reward} moedas</p></div><button id="claim-${task.id}" class="primary" ${task.claimed||task.progress<task.target?'disabled':''}>${task.claimed?'Recebido':'Resgatar'}</button></div>`).join('');
@@ -315,8 +427,11 @@ const interfaceDV = (() => {
             const guide=tab==='guide'; const entries=guide?tecnicos.tutorial:tecnicos.achievements; const done=guide?data.tutorial:data.achievements;
             content=`<p class="muted">${done.length}/${entries.length} concluídos</p>`+entries.map(entry=>`<div class="tech-task ${done.includes(entry.id)?'is-done':''}"><span class="tech-mark">${done.includes(entry.id)?'✓':'·'}</span><div><strong>${entry.title}</strong><p>${entry.desc}</p></div></div>`).join('');
         }
-        show('journal','Diário de aventura','Seu progresso pelo DogValley.',tabs+content,btn('journalBack','Voltar'));
-        bind('tabStory',()=>journal(origin,'story'));bind('tabDaily',()=>journal(origin,'daily'));bind('tabGuide',()=>journal(origin,'guide'));bind('tabAwards',()=>journal(origin,'awards'));bind('tabStats',()=>journal(origin,'stats'));bind('tabDex',()=>journal(origin,'dex'));bind('tabHome',()=>journal(origin,'home'));
+        const tracked = {title:$ui("questTitle").textContent,goal:$ui("questText").textContent};
+        const goals = [tracked,...feira.pending()];
+        const tasks = `<details class="journal-objectives"><summary>Objetivos em andamento</summary>${goals.map(task=>`<p><strong>${clean(task.title)}</strong><br>${clean(task.goal)}</p>`).join("")}</details>`;
+        show("journal","Diário de aventura","",`<div class="journal-spread"><nav class="journal-index" aria-label="Índice do diário">${tabs}</nav><div class="journal-page">${tab==="story"?tasks:""}${content}</div></div>`,btn("journalBack","Fechar diário"));
+        for(const [key] of index) bind('tab-'+key,()=>{journal(origin,key);$ui('tab-'+key).focus({preventScroll:true});});
         bind('journalBack',()=>origin==='pause'?pause():resume());
         if(tab==='story')bind('trackStory',()=>{api.trackHome(false);journal(origin,'story');});
         if(tab==='home'&&moradia.target())bind('trackHome',()=>{api.trackHome(true);journal(origin,'home');});
@@ -349,5 +464,5 @@ const interfaceDV = (() => {
         return written;
     }
     function init(bridge){api=bridge;api.settings(settings);refreshHints();title();}
-    return {init,save,key,talk,pause,inventory,journal,dogsMenu,paperMap,settings,blocked:()=>screen!=='game',active:()=>current>=0};
+    return {init,save,key,talk,pause,wardrobe,inventory,journal,dogsMenu,paperMap,settings,blocked:()=>screen!=='game',active:()=>current>=0};
 })();

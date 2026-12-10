@@ -1,13 +1,13 @@
 // Moradia v0.23. Estado por slot; nenhuma dependência de relógio real.
 const moradia=(()=>{
     const melhorias=[{id:'cama',nome:'Caminha canina',preco:45,desc:'Descansar recupera toda a energia dos cães adotados.'},{id:'tapete',nome:'Tapete da amizade',preco:65,desc:'Descansar também melhora a felicidade dos cães.'},{id:'estante',nome:'Estante de memórias',preco:90,desc:'Exibe uma coleção de lembranças e aumenta o pagamento dos pedidos.'}];
-    const madeira={region:'bosque',x:1164,y:420,label:'Recolher madeira'};
-    const flores={region:'pradaria',x:380,y:680,label:'Colher flores'};
+    const madeira={region:'bosque',x:1164,y:420,image:'props/madeira',label:'Recolher madeira'};
+    const flores={region:'pradaria',x:380,y:680,image:'props/flores',label:'Colher flores'};
     const livro={region:'casa',x:724,y:470,label:'Caderno da casa'};
-    const clean=raw=>({stage:[0,1,2].includes(raw?.stage)?raw.stage:0,tracking:raw?.tracking===true,wood:raw?.wood===true,flowers:raw?.flowers===true,order:raw?.order===true,orders:Number.isSafeInteger(raw?.orders)?Math.max(0,Math.min(1000000,raw.orders)):0,upgrades:melhorias.map(m=>m.id).filter(id=>Array.isArray(raw?.upgrades)&&raw.upgrades.includes(id)),visits:['residencial','bosque','pradaria','casa'].filter(id=>Array.isArray(raw?.visits)&&raw.visits.includes(id))});
+    const clean=raw=>({stage:[0,1,2].includes(raw?.stage)?raw.stage:0,tracking:raw?.tracking===true,wood:raw?.wood===true,flowers:raw?.flowers===true,order:raw?.order===true,orders:Number.isSafeInteger(raw?.orders)?Math.max(0,Math.min(1000000,raw.orders)):0,upgrades:melhorias.map(m=>m.id).filter(id=>Array.isArray(raw?.upgrades)&&raw.upgrades.includes(id)),visits:['residencial','bosque','pradaria','cachoeira','casa'].filter(id=>Array.isArray(raw?.visits)&&raw.visits.includes(id))});
     let state=clean();const load=raw=>{state=clean(raw);};const snapshot=()=>({...state,upgrades:[...state.upgrades],visits:[...state.visits]});
     function track(value){state.tracking=value===true;}
-    function visit(id){if(['residencial','bosque','pradaria','casa'].includes(id)&&!state.visits.includes(id))state.visits.push(id);}
+    function visit(id){if(['residencial','bosque','pradaria','cachoeira','casa'].includes(id)&&!state.visits.includes(id))state.visits.push(id);}
     function start(){if(state.stage!==0)return false;state.stage=1;state.tracking=true;state.wood=state.flowers=false;return true;}
     function startOrder(){if(state.stage!==2||state.order)return false;state.order=true;state.tracking=true;state.wood=state.flowers=false;return true;}
     const collecting=()=>state.stage===1||state.order;

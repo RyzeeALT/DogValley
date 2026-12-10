@@ -84,7 +84,22 @@ const tecnicos = (() => {
         queue.push({title,text});nextToast();
         if(typeof sons!=='undefined'&&/conclu|conquista|missão de amizade/i.test(title))sons.efeito('complete');
     }
+    let completionTimer;
+    function complete(title, reward = "", heading = "Pedido concluído") {
+        const el = document.getElementById("questComplete");
+        clearTimeout(completionTimer);
+        el.hidden = true;
+        el.querySelector("strong").textContent = heading;
+        el.querySelector(".completion-title").textContent = title;
+        el.querySelector(".completion-reward").textContent = reward;
+        void el.offsetWidth;
+        el.hidden = false;
+        sons.efeito("complete");
+        completionTimer = setTimeout(()=>{el.hidden = true;},4500);
+    }
     function clearToasts() {
+        clearTimeout(completionTimer);
+        document.getElementById("questComplete").hidden = true;
         clearTimeout(toastTimer); queue=[];currentToast=null;
         const el=document.getElementById('techToast');if(el)el.hidden=true;
     }
@@ -98,7 +113,6 @@ const tecnicos = (() => {
         let changed=rollover();
         if(tutorial.some(t=>t.id===id)&&!data.tutorial.includes(id)) {
             data.tutorial.push(id);changed=true;
-            notify('Tutorial',tutorial.find(t=>t.id===id).title+' — concluído!');
         }
         if(id==='purchase'){data.purchases++;changed=true;}
         const before=JSON.stringify(data.daily);
@@ -134,7 +148,9 @@ const tecnicos = (() => {
         if(plain(s.position)&&Number.isFinite(s.position.x)&&Number.isFinite(s.position.y)&&s.position.x>=0&&s.position.x<=1448&&s.position.y>=0&&s.position.y<=1086)out.position={x:s.position.x,y:s.position.y,dir:integer(s.position.dir,3)};
         const m=s.mission;if(plain(m)&&Number.isInteger(m.dog)&&m.dog>=0&&m.dog<dogCatalog.length&&Number.isInteger(m.spot)&&m.spot>=0&&m.spot<4&&['search','return'].includes(m.stage))out.mission={dog:m.dog,spot:m.spot,stage:m.stage};
         out.advanced=avancado.clean(s.advanced);
-        out.mapOwned=s.mapOwned===true;out.village={met:{...(s.village?.met||{})},talks:{...(s.village?.talks||{})},completed:s.village?.completed===true};
+        out.mapOwned=s.mapOwned===true;out.village=npcVila.clean(s.village);
+        out.appearance=figurino.limpar(s.appearance);
+        out.achados=achados.clean(s.achados);
         out.story=historia.clean(s.story);out.home=moradia.clean(s.home);
         out.companions=companheiros.clean(s.companions);out.ball=s.ball===true;out.accessories=vidaCanina.clean(s.accessories);
         out.training.maxXp=integer(s.training?.maxXp??out.training.xp,out.training.xp);
@@ -146,5 +162,5 @@ const tecnicos = (() => {
         const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
         const a=document.createElement('a');a.href=url;a.download=`DogValley-slot-${slot+1}-${dateKey()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
-    return {defaults,labels,configure,assign,resolve,display,hint,controls,dateKey,tutorial,achievements,load,record,evaluate,rollover,tasks,claim,progress,snapshot,notify,clearToasts,validateBackup,exportFile};
+    return {defaults,labels,configure,assign,resolve,display,hint,controls,dateKey,tutorial,achievements,load,record,evaluate,rollover,tasks,claim,progress,snapshot,notify,complete,clearToasts,validateBackup,exportFile};
 })();

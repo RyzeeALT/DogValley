@@ -5,39 +5,34 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>DogValley</title>
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="interface.css?v=262">
+    <link rel="stylesheet" href="interface.css?v=265">
     <link rel="stylesheet" href="avancado.css">
     <link rel="stylesheet" href="companheiros.css">
     <link rel="stylesheet" href="fonte-pixel.css">
     <link rel="stylesheet" href="vida-canina.css">
     <link rel="stylesheet" href="historia.css">
+    <link rel="stylesheet" href="conversa.css?v=268">
+    <link rel="stylesheet" href="menus-do-vale.css">
 </head>
 <body>
-    <!-- Cabeçalho e carteira -->
-    <header>
-        <div>
-            <h1>DogValley</h1>
-            <small id="regionLabel">Vila Central · Aventura</small>
-        </div>
-        <div class="wallet">
-            <img id="coinIcon" src="assets/coin_0_0.png" alt="Moeda">
-            <span id="balance">0</span> moedas
-        </div>
-    </header>
+    <div class="wallet" aria-label="Carteira">
+        <img id="coinIcon" src="assets/coin_0_0.png" alt="Moedas">
+        <span id="balance">0</span>
+    </div>
 
     <!-- Mapa e janela da loja -->
     <main>
         <canvas id="game" width="1448" height="1086" aria-label="Mapa interativo DogValley"></canvas>
-        <div class="quest-hud" aria-live="polite">
-            <span class="eyebrow">DIÁRIO DE AVENTURA</span>
+        <div class="quest-hud" hidden>
+
             <strong id="questTitle">Um novo amigo</strong>
-            <span id="questText">Aproxime-se de um cachorro e pressione E.</span>
+            <span id="questText">Converse com um cachorro da vila.</span>
         </div>
         <aside id="miniTools" aria-label="Minimapa">
             <button id="mapToggle" aria-label="Mostrar ou esconder minimapa" title="Minimapa (F3)">−</button>
             <div id="miniMap"><strong id="miniName">Vila Central</strong><canvas id="miniCanvas" width="156" height="117" aria-label="Mapa da região"></canvas><span id="miniGoal"></span></div>
         </aside>
-        <button id="worldPrompt" class="world-prompt" hidden>Interagir</button>
+        <button id="worldPrompt" class="world-prompt" aria-label="Interagir" hidden>···</button>
         <div class="modal" id="shop" hidden>
             <section class="shop-panel" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
                 <header class="shop-header">
@@ -60,15 +55,14 @@
                     </div>
                     <p id="shopMessage" class="shop-message" role="status">Escolha um item para sua aventura.</p>
                 </div>
-                
+
             </section>
         </div>
     </main>
 
     <!-- Instruções e status -->
     <footer>
-        <span>WASD / setas para andar · Shift para correr · E para interagir · M para mapa · N para som · Esc para fechar/cancelar</span>
-        <span id="status" role="status">Explore a vila e ajude os cachorros.</span>
+        <span id="status" class="sr-only" role="status">Explore a vila e ajude os cachorros.</span>
         <div class="quick-actions"><button id="dogsButton" title="Meus cães">Cães <kbd>C</kbd></button><button id="journalButton" title="Diário (J)">Diário <kbd>J</kbd></button><button id="bagButton" title="Mochila (I)">Mochila <kbd>I</kbd></button><button id="paperMapButton" title="Mapa do vale">Mapa <kbd>M</kbd></button><button id="pauseButton" title="Pausa (Esc)">Pausa <kbd>Esc</kbd></button></div>
     </footer>
 
@@ -91,40 +85,53 @@
         <strong></strong><span></span>
     </div>
 
+    <div id="questComplete" role="status" aria-live="polite" hidden>
+        <span class="completion-seal" aria-hidden="true">✓</span>
+        <strong></strong><span class="completion-title"></span><span class="completion-reward"></span>
+    </div>
+
     <!-- Interface independente do cenário. -->
     <div id="uiOverlay" class="dv-overlay" hidden>
         <section id="uiPanel" class="dv-panel" role="dialog" aria-modal="true" aria-labelledby="uiTitle"></section>
     </div>
     <script src="pixel-glyphs.js"></script>
-    <script src="tecnicos.js?v=262"></script>
-    <script src="interface.js?v=262"></script>
+    <script src="atlas-figurino.js"></script>
+    <script src="figurino.js"></script>
+    <script src="tecnicos.js?v=267"></script>
+    <script src="interface.js?v=267"></script>
     <script src="ambiente.js"></script>
-    <script src="iluminacao.js?v=262"></script>
-    <script src="regioes.js?v=261"></script>
-    <script src="props.js?v=262"></script>
+    <script src="iluminacao.js?v=265"></script>
+    <script src="deck-nilo.js"></script>
+    <script src="cachoeira.js?v=269"></script>
+    <script src="achados.js?v=269"></script>
+    <script src="regioes.js?v=269"></script>
+    <script src="props.js?v=268"></script>
     <script src="camera.js"></script>
     <script src="treinamento.js"></script>
     <script src="agua.js"></script>
-    <script src="interacoes.js?v=262"></script>
-    <script src="vegetacao.js?v=262"></script>
+    <script src="interacoes.js?v=269"></script>
+    <script src="vegetacao.js?v=269"></script>
     <script src="vida.js"></script>
     <script src="clima.js?v=262"></script>
-    <script src="sons.js"></script>
+    <script src="sons.js?v=269"></script>
     <script src="loja_cenario.js"></script>
     <script src="polimento.js"></script>
-    <script src="avancado.js?v=262"></script>
+    <script src="avancado.js?v=268"></script>
     <script src="reflexos.js"></script>
     <script src="caes-dados.js"></script>
     <script src="companheiros.js"></script>
     <script src="vida-canina.js"></script>
     <script src="historia.js"></script>
-    <script src="moradia.js?v=261"></script>
-    <script src="casa-visual.js?v=261"></script>
+    <script src="moradia.js?v=267"></script>
+    <script src="casa-visual.js?v=268"></script>
     <script src="animacoes.js"></script>
     <script src="sensacao.js"></script>
-    <script src="npcs.js?v=251"></script>
-    <script src="mundo262.js?v=262"></script>
+    <script src="feira.js"></script>
+    <script src="npcs.js?v=265"></script>
+    <script src="mundo262.js?v=269"></script>
     <script src="cachorros-casa.js?v=262"></script>
-    <script src="game.js?v=262"></script>
+    <script src="florestamento.js"></script>
+    <script src="sono-casa.js"></script>
+    <script src="game.js?v=269"></script>
 </body>
 </html>

@@ -5,16 +5,16 @@ const propsMundo = (() => {
         {
             "kind": "poste",
             "x": 456,
-            "y": 612,
-            "w": 56,
-            "h": 96,
+            "y": 600,
+            "w": 72,
+            "h": 108,
             "base": 708,
-            "asset": "props/residencial_poste_0",
+            "asset": "world262/poste_unico",
             "rect": [
-                458,
-                691,
-                26,
-                16
+                457,
+                690,
+                39,
+                18
             ],
             "old": [
                 448,
@@ -23,23 +23,23 @@ const propsMundo = (() => {
                 108
             ],
             "lamp": [
-                499,
-                648
+                511,
+                644
             ]
         },
         {
             "kind": "poste",
             "x": 980,
-            "y": 612,
-            "w": 56,
-            "h": 96,
+            "y": 600,
+            "w": 72,
+            "h": 108,
             "base": 708,
-            "asset": "props/residencial_poste_0",
+            "asset": "world262/poste_unico",
             "rect": [
-                982,
-                691,
-                26,
-                16
+                981,
+                690,
+                39,
+                18
             ],
             "old": [
                 972,
@@ -48,23 +48,23 @@ const propsMundo = (() => {
                 108
             ],
             "lamp": [
-                1023,
-                648
+                1035,
+                644
             ]
         },
         {
             "kind": "banco",
-            "x": 404,
-            "y": 808,
-            "w": 92,
-            "h": 64,
-            "base": 872,
-            "asset": "props/residencial_banco_2",
+            "x": 394,
+            "y": 776,
+            "w": 112,
+            "h": 77,
+            "base": 853,
+            "asset": "world262/bench_south_new",
             "rect": [
-                406,
-                837,
-                88,
-                32
+                399,
+                807,
+                102,
+                37
             ],
             "old": [
                 396,
@@ -72,21 +72,22 @@ const propsMundo = (() => {
                 108,
                 64
             ],
-            "lamp": null
+            "lamp": null,
+            "dir": 0
         },
         {
             "kind": "banco",
-            "x": 948,
-            "y": 808,
-            "w": 92,
-            "h": 64,
-            "base": 872,
-            "asset": "props/residencial_banco_3",
+            "x": 938,
+            "y": 776,
+            "w": 112,
+            "h": 77,
+            "base": 853,
+            "asset": "world262/bench_south_new",
             "rect": [
-                950,
-                837,
-                88,
-                32
+                943,
+                807,
+                102,
+                37
             ],
             "old": [
                 940,
@@ -94,7 +95,8 @@ const propsMundo = (() => {
                 108,
                 64
             ],
-            "lamp": null
+            "lamp": null,
+            "dir": 0
         },
         {
             "kind": "placa",
@@ -123,16 +125,16 @@ const propsMundo = (() => {
         {
             "kind": "poste",
             "x": 588,
-            "y": 680,
-            "w": 56,
-            "h": 96,
+            "y": 668,
+            "w": 72,
+            "h": 108,
             "base": 776,
-            "asset": "props/residencial_poste_0",
+            "asset": "world262/poste_unico",
             "rect": [
-                590,
-                759,
-                26,
-                16
+                589,
+                758,
+                39,
+                18
             ],
             "old": [
                 580,
@@ -141,23 +143,23 @@ const propsMundo = (() => {
                 108
             ],
             "lamp": [
-                631,
-                716
+                643,
+                712
             ]
         },
         {
             "kind": "banco",
-            "x": 1016,
-            "y": 672,
-            "w": 92,
-            "h": 64,
-            "base": 736,
-            "asset": "props/bosque_banco_1",
+            "x": 1048,
+            "y": 759,
+            "w": 112,
+            "h": 77,
+            "base": 836,
+            "asset": "world262/bench_south_new",
             "rect": [
-                1018,
-                701,
-                88,
-                32
+                1053,
+                790,
+                102,
+                37
             ],
             "old": [
                 1008,
@@ -165,7 +167,8 @@ const propsMundo = (() => {
                 108,
                 64
             ],
-            "lamp": null
+            "lamp": null,
+            "dir": 0
         },
         {
             "kind": "placa",
@@ -194,16 +197,16 @@ const propsMundo = (() => {
         {
             "kind": "poste",
             "x": 808,
-            "y": 484,
-            "w": 56,
-            "h": 96,
+            "y": 472,
+            "w": 72,
+            "h": 108,
             "base": 580,
-            "asset": "props/residencial_poste_0",
+            "asset": "world262/poste_unico",
             "rect": [
-                810,
-                563,
-                26,
-                16
+                809,
+                562,
+                39,
+                18
             ],
             "old": [
                 800,
@@ -212,23 +215,23 @@ const propsMundo = (() => {
                 108
             ],
             "lamp": [
-                851,
-                520
+                863,
+                516
             ]
         },
         {
             "kind": "banco",
-            "x": 724,
-            "y": 820,
-            "w": 92,
-            "h": 64,
-            "base": 884,
-            "asset": "props/pradaria_banco_1",
+            "x": 1150,
+            "y": 548,
+            "w": 112,
+            "h": 77,
+            "base": 625,
+            "asset": "world262/bench_south_new",
             "rect": [
-                726,
-                849,
-                88,
-                32
+                1155,
+                579,
+                102,
+                37
             ],
             "old": [
                 716,
@@ -236,7 +239,8 @@ const propsMundo = (() => {
                 108,
                 64
             ],
-            "lamp": null
+            "lamp": null,
+            "dir": 0
         },
         {
             "kind": "placa",
@@ -265,16 +269,16 @@ const propsMundo = (() => {
         {
             "kind": "poste",
             "x": 540,
-            "y": 643,
-            "w": 68,
-            "h": 117,
+            "y": 652,
+            "w": 72,
+            "h": 108,
             "base": 760,
-            "asset": "props/residencial_poste_0",
+            "asset": "world262/poste_unico",
             "rect": [
-                542,
-                743,
-                31,
-                16
+                541,
+                742,
+                39,
+                18
             ],
             "old": [
                 544,
@@ -283,23 +287,23 @@ const propsMundo = (() => {
                 112
             ],
             "lamp": [
-                592,
-                686
+                595,
+                696
             ]
         },
         {
             "kind": "poste",
             "x": 832,
-            "y": 643,
-            "w": 64,
-            "h": 117,
+            "y": 652,
+            "w": 72,
+            "h": 108,
             "base": 760,
-            "asset": "props/residencial_poste_0",
+            "asset": "world262/poste_unico",
             "rect": [
-                834,
-                743,
-                29,
-                16
+                833,
+                742,
+                39,
+                18
             ],
             "old": [
                 834,
@@ -308,8 +312,8 @@ const propsMundo = (() => {
                 112
             ],
             "lamp": [
-                881,
-                686
+                887,
+                696
             ]
         },
         {
@@ -319,12 +323,12 @@ const propsMundo = (() => {
             "w": 112,
             "h": 77,
             "base": 380,
-            "asset": "props/campoSul_banco_2",
+            "asset": "world262/bench_south_new",
             "rect": [
-                498,
-                345,
-                108,
-                32
+                501,
+                334,
+                102,
+                37
             ],
             "old": [
                 500,
@@ -332,7 +336,8 @@ const propsMundo = (() => {
                 110,
                 70
             ],
-            "lamp": null
+            "lamp": null,
+            "dir": 0
         },
         {
             "kind": "banco",
@@ -341,12 +346,12 @@ const propsMundo = (() => {
             "w": 112,
             "h": 77,
             "base": 704,
-            "asset": "props/campoSul_banco_3",
+            "asset": "world262/bench_south_new",
             "rect": [
-                910,
-                669,
-                108,
-                32
+                913,
+                658,
+                102,
+                37
             ],
             "old": [
                 910,
@@ -354,7 +359,8 @@ const propsMundo = (() => {
                 110,
                 70
             ],
-            "lamp": null
+            "lamp": null,
+            "dir": 0
         },
         {
             "kind": "placa",
@@ -378,17 +384,164 @@ const propsMundo = (() => {
             ],
             "lamp": null
         }
+    ],
+    "vila": [
+        {
+            "kind": "poste",
+            "x": 465,
+            "y": 599,
+            "w": 72,
+            "h": 108,
+            "base": 707,
+            "asset": "world262/poste_unico",
+            "rect": [
+                466,
+                689,
+                39,
+                18
+            ],
+            "old": [
+                467,
+                686,
+                36,
+                21
+            ],
+            "lamp": [
+                520,
+                643
+            ]
+        },
+        {
+            "kind": "poste",
+            "x": 942,
+            "y": 599,
+            "w": 72,
+            "h": 108,
+            "base": 707,
+            "asset": "world262/poste_unico",
+            "rect": [
+                943,
+                689,
+                39,
+                18
+            ],
+            "old": [
+                951,
+                686,
+                35,
+                21
+            ],
+            "lamp": [
+                997,
+                643
+            ]
+        },
+        {
+            "kind": "poste",
+            "x": 552,
+            "y": 882,
+            "w": 72,
+            "h": 108,
+            "base": 990,
+            "asset": "world262/poste_unico",
+            "rect": [
+                553,
+                972,
+                39,
+                18
+            ],
+            "old": [
+                559,
+                970,
+                35,
+                20
+            ],
+            "lamp": [
+                607,
+                926
+            ]
+        },
+        {
+            "kind": "poste",
+            "x": 842,
+            "y": 882,
+            "w": 72,
+            "h": 108,
+            "base": 990,
+            "asset": "world262/poste_unico",
+            "rect": [
+                843,
+                972,
+                39,
+                18
+            ],
+            "old": [
+                847,
+                970,
+                33,
+                20
+            ],
+            "lamp": [
+                897,
+                926
+            ]
+        },
+        {
+            "kind": "banco",
+            "x": 394,
+            "y": 825,
+            "w": 120,
+            "h": 76,
+            "base": 901,
+            "asset": "world262/bench_south_new",
+            "rect": [
+                399,
+                858,
+                110,
+                35
+            ],
+            "old": [
+                397,
+                862,
+                113,
+                28
+            ],
+            "lamp": null,
+            "dir": 0
+        },
+        {
+            "kind": "banco",
+            "x": 926,
+            "y": 825,
+            "w": 120,
+            "h": 76,
+            "base": 901,
+            "asset": "world262/bench_south_new",
+            "rect": [
+                931,
+                858,
+                110,
+                35
+            ],
+            "old": [
+                929,
+                862,
+                113,
+                28
+            ],
+            "lamp": null,
+            "dir": 0
+        }
     ]
 };
+    dados.cachoeira = [
+        {kind:"banco",x:933,y:674,w:104,h:65,base:739,asset:"world262/bench_south_new",rect:[938,705,94,25],dir:0},
+        {kind:"poste",x:1228,y:613,w:66,h:104,base:717,asset:"world262/poste_unico",rect:[1229,700,34,15],lamp:[1278,655]},
+        {kind:"placa",x:1305,y:655,w:84,h:70,base:725,asset:"props/campoSul_placa_4",rect:[1309,707,75,16]}
+    ];
     // Placa física do treinamento, fora da estrada e da entrada do cercado.
     dados.campoSul.push({kind:'placa',x:790,y:355,w:84,h:72,base:427,
         asset:'props/campoSul_placa_4',rect:[794,407,76,20],old:null,lamp:null});
-    // Bancos situados abaixo da estrada olham para o norte. O banco do lago fica na margem superior.
-    for(const o of dados.residencial.filter(o=>o.kind==='banco'))o.asset='world262/bench_north';
-    dados.campoSul.find(o=>o.asset==='props/campoSul_banco_3').asset='world262/bench_north';
-    dados.bosque.find(o=>o.kind==='banco').asset='world262/bench_north';
-    const lago=dados.pradaria.find(o=>o.kind==='banco');Object.assign(lago,{x:1220,y:553,w:92,h:64,base:617,rect:[1222,582,88,32]});
-    dados.vila=[{kind:'banco',x:394,y:825,w:120,h:76,base:901,asset:'world262/bench_north',rect:[400,860,108,32],old:[397,862,113,28],lamp:null},{kind:'banco',x:926,y:825,w:120,h:76,base:901,asset:'world262/bench_north',rect:[932,860,108,32],old:[929,862,113,28],lamp:null}];
     for (const [id, objetos] of Object.entries(dados)) {
         const reg = regioes[id];
         for (const o of objetos) {
@@ -398,12 +551,19 @@ const propsMundo = (() => {
             o.img = new Image();
             o.img.src = 'assets/' + o.asset + '.png';
         }
-        if(id!=='vila')reg.ambiente.lampadas = objetos.filter(o=>o.lamp).map(o=>o.lamp);
+        reg.ambiente.lampadas = [...(id==='vila'?[[650,489],[795,489]]:[]),...objetos.filter(o=>o.lamp).map(o=>o.lamp)];
     }
     function atores(ctx,id) {
         return (dados[id] || []).filter(o=>o.img.naturalWidth).map(o=>({
             y:o.base, render:()=>ctx.drawImage(o.img,o.x,o.y,o.w,o.h)
         }));
     }
-    return {atores};
+    function bancos(id) {
+        return (dados[id]||[]).filter(o=>o.kind==="banco").map(o=>({
+            x:o.x+o.w/2,y:o.y+o.h*.76,dir:0,base:o.base,
+            acesso:{x:o.x+o.w/2,y:o.y+o.h+23},obj:o
+        }));
+    }
+    const areas=id=>dados[id]||[];
+    return {atores,bancos,areas};
 })();

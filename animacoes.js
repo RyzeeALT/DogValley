@@ -24,6 +24,10 @@ const animacoes = (() => {
     }
     function command(entity,action,t,duration=900){actions.set(entity,{action,start:t,duration});}
     function actionOf(entity,t){const a=actions.get(entity);if(!a)return null;if(t-a.start>=a.duration){actions.delete(entity);return null;}return a;}
+    function respiracao(entity,t,sleeping=false) {
+        const phase = (t + (entity.id ?? 0)*379) / (sleeping ? 620 : 440);
+        return 80 + Math.round(1 - Math.cos(phase));
+    }
     function dog(entity,base,t,sprites,mode,dt,forced){
         let s=states.get(entity);if(!s){s={x:entity.x,y:entity.y,mode:'idle',since:t,step:0};states.set(entity,s);}
         const moved=Math.hypot(entity.x-s.x,entity.y-s.y);s.x=entity.x;s.y=entity.y;
@@ -33,12 +37,12 @@ const animacoes = (() => {
         if(next!==s.mode){s.mode=next;s.since=t;if(!['walk','run'].includes(next))s.step=0;}
         if(walking)s.step+=moved;
         const elapsed=t-s.since;
-        let index=next==='walk'||next==='run'?Math.floor(s.step/(next==='run'?19:15))%4:next==='sit'?Math.min(2,Math.floor(elapsed/110)):next==='sleep'?1+Math.floor(elapsed/850)%2:next==='idle'?Math.floor((t+entity.x*3)/480)%4:Math.floor(elapsed/(next==='shake'?85:150))%4;
+        let index=next==='walk'||next==='run'?Math.floor(s.step/(next==='run'?19:15))%4:next==='sit'?Math.min(2,Math.floor(elapsed/110)):next==='sleep'?1:next==='idle'?0:Math.floor(elapsed/(next==='shake'?85:150))%4;
         if(a&&next===a.action)index=Math.min(counts[next]-1,Math.floor((t-a.start)/a.duration*counts[next]));
         let img=next==='walk'?sprites[entity.t][entity.dir][seq[index]]:frame(entity.t,entity.dir,next,index,base.img);
-        return {...base,img,altura:80,salto:base.salto||0,anim:next,frame:index,dormindo:next==='sleep'};
+        return {...base,img,altura:['idle','sleep','sit'].includes(next)?respiracao(entity,t,next==='sleep'):80,salto:base.salto||0,anim:next,frame:index,dormindo:next==='sleep'};
     }
     function player(p,t,walk,run){const a=actionOf(p,t),state=a?.action||(!p.walk?'idle':null);if(state){const idx=a?Math.min(3,Math.floor((t-a.start)/a.duration*4)):Math.floor(t/510)%4;const img=players.get(`${p.dir}_${state}_${idx}`);if(img?.naturalWidth)return img;}const i=p.walk?Math.floor(p.walkTime/(p.run?95:145))%4:[0,0,0,2][p.dir];return p.run&&run[p.dir][i].naturalWidth?run[p.dir][i]:walk[p.dir][i];}
     function reset(){states=new WeakMap();actions=new WeakMap();}
-    preloader();return {dog,player,command,actionOf,reset,frame};
+    preloader();return {dog,respiracao,player,command,actionOf,reset,frame};
 })();

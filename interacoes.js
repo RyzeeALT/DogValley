@@ -25,16 +25,12 @@ const interacoes = (() => {
     Object.assign(objetos,{"residencial":{"bancos":[{"x":450,"y":868,"acesso":{"x":450,"y":887}},{"x":994,"y":868,"acesso":{"x":994,"y":887}}],"placas":[{"x":576,"y":568,"titulo":"Bairro das Patas","linhas":["Norte: sua casa.","Oeste: Vila Central.","Leste: Bosque dos Achados."]}]},"bosque":{"bancos":[{"x":1060,"y":732,"acesso":{"x":1060,"y":776}}],"placas":[{"x":336,"y":696,"titulo":"Bosque dos Achados","linhas":["Oeste: Bairro das Patas.","Sul: Pradaria do Lago.","Nordeste: clareira da madeira."]}]},"pradaria":{"bancos":[{"x":768,"y":880,"acesso":{"x":768,"y":924}}],"placas":[{"x":620,"y":448,"titulo":"Pradaria do Lago","linhas":["Norte: Bosque dos Achados.","Oeste: Campo do Sul.","Leste: lago e píer."]}]},"casa":{"bancos":[],"placas":[]}});
     objetos.vila.placas[1].linhas=["Oeste: praça e Pet Shop.","Sul: Campo do Sul, pela ponte.","Leste: Bairro das Patas."];
     objetos.campoSul.placas[1].linhas.push("Leste: Pradaria do Lago.");
-    objetos.vila.bancos=[{x:454,y:875,dir:3,acesso:{x:454,y:833}},{x:986,y:875,dir:3,acesso:{x:986,y:833}}];
-    objetos.residencial.bancos=[{x:450,y:854,dir:3,acesso:{x:450,y:807}},{x:994,y:854,dir:3,acesso:{x:994,y:807}}];
-    objetos.campoSul.bancos[1]={x:964,y:685,dir:3,acesso:{x:964,y:631}};
-    objetos.bosque.bancos=[{x:1062,y:720,dir:3,acesso:{x:1062,y:671}}];
-    objetos.pradaria.bancos=[{x:1266,y:600,dir:0,acesso:{x:1266,y:642}}];
+    objetos.vila.placas[0].linhas.push("Oeste: Cachoeira do Vale.");
+    objetos.cachoeira = {placas:[{x:1347,y:723,titulo:"Cachoeira do Vale",linhas:["Oeste: ponte do riacho e trilha até a cachoeira.","Leste: Vila Central."]}]};
     let descanso = null;
     let leitura = null;
     const sprite = new Image();
     sprite.src = 'assets/sit/sit_down.png';
-    const costas=new Image();costas.src="assets/world262/sit_up.png";
     const distancia = (p, o) => Math.hypot(p.x-o.x, p.y-o.y);
     function bloqueado() { return descanso !== null || leitura !== null; }
     function acao(p, id) {
@@ -42,7 +38,7 @@ const interacoes = (() => {
         if (descanso) return descanso.fase === 'sentado' ? { type: 'stand', label: 'Levantar', anchor: descanso.banco } : null;
         const { bancos, placas } = objetos[id] || {bancos:[],placas:[]};
         const candidatos = [
-            ...bancos.filter(b => distancia(p,b.acesso) <= 48).map(b => ({ type: 'sit', label: 'Sentar', anchor: b, d: distancia(p,b.acesso) })),
+            ...propsMundo.bancos(id).filter(b => distancia(p,b.acesso) <= 48).map(b => ({ type: 'sit', label: 'Sentar', anchor: b, d: distancia(p,b.acesso) })),
             ...placas.filter(o => distancia(p,o) <= 85).map(o => ({ type: 'sign', label: 'Ler placa', anchor: o, d: distancia(p,o) }))
         ];
         return candidatos.sort((a,b) => a.d-b.d)[0] || null;
@@ -88,7 +84,7 @@ const interacoes = (() => {
         if (!descanso) return null;
         const a = Math.max(0,Math.min(1,(t-descanso.inicio)/230));
         const f = descanso.fase === 'sentado' ? 1 : descanso.fase === 'sentando' ? a : 1-a;
-        return { sprite:descanso.banco.dir===3&&costas.naturalWidth?costas:sprite, altura: 90-12*f, sentado: f>=.5 };
+        return { sprite:sprite, altura: 90-13*f, sentado: f>=.5, banco:descanso.banco, fator:f };
     }
     function fechar(p,t,valid) {
         if (leitura) { leitura=null; return true; }

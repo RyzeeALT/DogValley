@@ -88,7 +88,7 @@ const npcVila = (() => {
             tips: [
                 'A Pradaria do Lago é ótima para dar uma pausa. Nem toda aventura precisa ser correria.',
                 'Alguns cães se acalmam muito perto da água. É um bom lugar para recuperar o fôlego.',
-                'Se o jogo parecer vazio, experimente passear sem pressa. Os melhores momentos costumam surgir assim.'
+                'Passeie sem pressa perto do lago. Foi assim que encontrei o galpão onde ainda guardamos as velhas varas.'
             ],
             weather: 'O reflexo da água muda o lago o dia inteiro. Nunca fica igual.',
             rain: 'Quando a chuva cai no lago, parece que o vale inteiro está respirando devagar.',
@@ -109,6 +109,7 @@ const npcVila = (() => {
         pesquisadora: [[670,630],[750,630],[750,715],[670,715]],
         pescador: [[875,805],[875,865],[850,865],[850,805]]
     };
+    for (const [id,stall] of Object.entries(feira.stalls)) routes[id] = [stall.vendor];
     const npcs = defs.map(d => ({ ...d, x:routes[d.id][0][0], y:routes[d.id][0][1],
         dir:d.defaultDir || 0, frame:0, next:1, pause:2, stride:0, bob:0 }));
     const byId = Object.fromEntries(npcs.map(n => [n.id, n]));
@@ -125,18 +126,21 @@ const npcVila = (() => {
 
     let state = { met: {}, talks: {}, completed: false };
 
-    function load(data = {}) {
+    function clean(data = {}) {
+        const met = {}, talks = {};
+        for (const n of npcs) {
+            if (data?.met?.[n.id] === true) met[n.id] = true;
+            if (Number.isSafeInteger(data?.talks?.[n.id]) && data.talks[n.id] > 0) talks[n.id] = data.talks[n.id];
+        }
+        return {met,talks,completed:data?.completed===true,...feira.clean(data)};
+    }
+    function load(data) {
         for (const n of npcs) Object.assign(n,{x:routes[n.id][0][0],y:routes[n.id][0][1],next:1,pause:2,stride:0,frame:0,dir:n.defaultDir||0});
-        state = {
-            met: { ...(data.met || {}) },
-            talks: { ...(data.talks || {}) },
-            completed: data.completed === true
-        };
+        state = clean(data);
+        feira.load(state);
     }
 
-    function snapshot() {
-        return JSON.parse(JSON.stringify(state));
-    }
+    function snapshot() { return {...state,...feira.snapshot()}; }
 
     function update(dt, region, player, canWalk) {
         for (const n of visible(region)) {
@@ -146,6 +150,7 @@ const npcVila = (() => {
                 n.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?1:2):(dy>0?0:3);
                 n.pause=Math.max(n.pause,.65); n.stride=0; continue;
             }
+            if (routes[n.id].length === 1) continue;
             if (n.pause>0) { n.pause=Math.max(0,n.pause-dt); n.stride=0; continue; }
             const path=routes[n.id], [tx,ty]=path[n.next];
             const dx=tx-n.x,dy=ty-n.y,d=Math.hypot(dx,dy);
@@ -188,7 +193,7 @@ const npcVila = (() => {
         const linhas = [];
         if (first) linhas.push(npc.intro);
         linhas.push(env.rain ? npc.rain : env.night ? npc.night : npc.weather);
-        linhas.push(npc.tips[(talks - 1) % npc.tips.length]);
+        const tip = npc.tips[(talks - 1) % npc.tips.length];
 
         let reward = first ? npc.reward : 0;
         let completedNow = false;
@@ -196,14 +201,16 @@ const npcVila = (() => {
             state.completed = true;
             completedNow = true;
             reward += 25;
-            linhas.push('Você já conhece toda a turma da vila. A comunidade está começando a ganhar vida de verdade.');
+
         }
 
         return {
             name: npc.name,
             role: npc.role,
             portrait: npc.portrait+'?v=251',
-            text: linhas.join(' '),
+            text: linhas[0],
+            tip,
+            voice: npcs.indexOf(npc)+2,
             reward,
             first,
             completedNow
@@ -215,5 +222,5 @@ const npcVila = (() => {
         return set?.[dir]?.[frame] || set?.[0]?.[0] || null;
     }
 
-    return { load, snapshot, update, visible, action, progress, talk, sprite, collides };
+    return { clean, load, snapshot, update, visible, action, progress, talk, sprite, collides };
 })();

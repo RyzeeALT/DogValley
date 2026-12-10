@@ -113,5 +113,18 @@ const iluminacao = (() => {
         ctx.restore();
     }
 
-    return { sombra, projetada, aplicar };
+    function contatoAnimal(ctx,x,y,jump=0) {
+        const width = jump > 8 ? 20 : 28;
+        x = Math.round(x/2)*2;
+        y = Math.round(y/2)*2;
+        ctx.save();
+        ctx.fillStyle = "#292717";
+        ctx.globalAlpha = jump > 8 ? .09 : .14;
+        ctx.beginPath();
+        ctx.rect(x-width/2+4,y-4,width-8,8);
+        ctx.rect(x-width/2,y-2,width,4);
+        ctx.fill();
+        ctx.restore();
+    }
+    return { sombra, contatoAnimal, projetada, aplicar };
 })();

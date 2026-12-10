@@ -26,22 +26,6 @@ const casaVisual = (() => {
         "layer": "wall"
     },
     {
-        "id": "lamp",
-        "x": 505,
-        "y": 164,
-        "w": 48,
-        "h": 80,
-        "layer": "wall"
-    },
-    {
-        "id": "lamp",
-        "x": 884,
-        "y": 164,
-        "w": 48,
-        "h": 80,
-        "layer": "wall"
-    },
-    {
         "id": "rug",
         "x": 548,
         "y": 575,
@@ -217,6 +201,7 @@ const casaVisual = (() => {
     const paredes = [[0,0,1448,276],[0,276,232,810],[1216,276,232,810],[232,936,984,150]];
     const livro = {x:724,y:470};
     const cama = {x:368,y:550};
+    const guardaRoupa = {x:1096,y:548};
     const porta = {x:724,y:878};
     const ativos = () => {
         const upgrades = moradia.snapshot().upgrades;
@@ -236,5 +221,5 @@ const casaVisual = (() => {
     function atores(g) {return ativos().filter(o=>o.layer==='solid').map(o=>({y:o.y+o.h,render:()=>sprite(g,o)}));}
     function colisoes(){return [...paredes,...ativos().filter(o=>o.rect).map(o=>o.rect)];}
     function minimapa(g,w,h) {g.save();g.scale(w/1448,h/1086);fundo(g);for(const a of atores(g).sort((a,b)=>a.y-b.y))a.render();g.restore();}
-    return {fundo,sombras,atores,colisoes,minimapa,livro,cama,porta};
+    return {fundo,sombras,atores,colisoes,minimapa,livro,cama,porta,guardaRoupa};
 })();

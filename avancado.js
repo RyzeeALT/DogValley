@@ -38,7 +38,7 @@ const avancado = (() => {
         if(debug && e.key==='Escape'){setDebug(false);return true;}
         if(e.key==='F2'){setDebug(!debug);return true;}
         if(e.key==='F8'){setPhoto(!photo);return true;}
-        if(e.key==='F3')return false;
+        if(e.key==='F3'){mapVisible=!mapVisible;sync();return true;}
         return false;
     }
     function capture(){
@@ -58,19 +58,20 @@ const avancado = (() => {
         if(coins>0)stats.earned+=coins;else stats.spent-=coins;
         stats.history.unshift({type,text,date:new Date().toISOString()});stats.history.length=Math.min(60,stats.history.length);
     }
-    function animate(type, target, t){animation={type,target,start:t,duration:650};}
+    function animate(type, target, t, item){animation={type,target,start:t,duration:650,item};}
     function locked(){return !!animation;}
     function cancelAnimation(){animation=null;}
-    function playerPose(ctx,img,p,t,draw,toy){
+    function playerPose(img,p,t,draw){
         if(!animation)return false;
         const a=Math.max(0,Math.min(1,(t-animation.start)/animation.duration));
         const bend=Math.sin(a*Math.PI);
         draw(img,p.x,p.y,72,90-Math.round(bend*13));
-        if(toy.naturalWidth){
+        if(animation.item?.naturalWidth){
             const target=animation.target;
-            const f=animation.type==='pick'?a:1-a;
+            const reach=Math.max(0,Math.min(1,(a-.22)/.64));
+            const f=animation.type==='pick'?reach:1-reach;
             const x=target.x+(p.x-target.x)*f,y=target.y+(p.y-45-target.y)*f-Math.sin(a*Math.PI)*20;
-            draw(toy,x,y,27,27);
+            draw(animation.item,x,y,32,32);
         }
         return true;
     }
@@ -93,7 +94,7 @@ const avancado = (() => {
         }
         if(id==='vila'||(mission?.stage==='return'&&pets[mission.dog].home===id)){
             if(mission){if(mission.stage==='return'&&pets[mission.dog].home!==id&&companheiros.ativo()!==mission.dog)return;const o=mission.stage==='search'?spots[mission.spot]:pets[mission.dog];marker(ctx,o.x,o.y+(mission.stage==='search'?43:0),t,'!');}
-            else for(const dog of pets.filter(d=>d.home===id))if(Math.hypot(dog.x-bridge.player.x,dog.y-bridge.player.y)<240)marker(ctx,dog.x,dog.y,t,'?');
+
         }
     }
     function hud(state,t){
@@ -116,10 +117,16 @@ const avancado = (() => {
         }
         if(debug && t-lastHUD>=250){lastHUD=t;$a('debugStats').textContent=`FPS ${Math.round(fps)} · ${regioes[id].nome}\nX ${Math.round(p.x)} / Y ${Math.round(p.y)} · ${dogs.length} cães\n${clock} · ${weather}\n${rects.length} colisões estáticas`;}
     }
-    function hitboxes(ctx,rects,p,dogs){
+    function hitboxes(ctx,rects,p,dogs,poligonos=[]){
         if(photo || !debug || !collisions)return;
         ctx.save();ctx.lineWidth=2;ctx.fillStyle='#ed535438';ctx.strokeStyle='#f16158';
         for(const [x,y,w,h] of rects){ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);}
+        ctx.strokeStyle="#74d5ef";ctx.fillStyle="#6ad5e840";
+        for(const forma of poligonos){
+            ctx.beginPath();ctx.moveTo(forma[0][0]*4,forma[0][1]*4);
+            for(const [x,y] of forma.slice(1))ctx.lineTo(x*4,y*4);
+            ctx.closePath();ctx.fill();ctx.stroke();
+        }
         ctx.strokeStyle='#ffc654';for(const d of dogs){const w=d.dir===1||d.dir===2?32:26;ctx.strokeRect(d.x-w,d.y-35,w*2,39);}
         ctx.strokeStyle='#a4ffcb';ctx.strokeRect(p.x-12,p.y-10,24,18);ctx.restore();
     }

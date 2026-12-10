@@ -1,3 +1,7 @@
+# DogValley v0.26.4 — Correções de cenário
+
+Postes externos padronizados, barracas novas, assentos e voos contínuos.
+
 # DogValley v0.26.2 — Vale Vivo
 
 Leia `RELEASE-v0.26.2.md` para as novidades, os controles e os limites dos testes.
@@ -89,3 +93,11 @@ Validação v0.26.1: sintaxe de todos os JS; teste em Chromium com recursos inco
 - Unificação dos postes para um único sprite pixelado.
 - Correção dos pássaros com novos sprites mais consistentes.
 - Ajustes nos objetos extras do mundo para reduzir a mistura visual de estilos.
+
+## História e direção visual
+
+DogValley foi abandonada e agora seus moradores estão voltando para reconstruir a vila. As conversas, as bancas e os favores mostram esse retorno. A representação visual do abandono e da reforma fica para uma etapa futura.
+
+O Guarda-roupa pode ser aberto no menu de pausa ou junto ao armário de casa. As escolhas de cabelo, roupa e calçado são independentes, têm prévia giratória e ficam salvas no slot ao selecionar Aplicar. Desenhe e revise interfaces, sprites e outros recursos visuais no estilo pixel art do jogo antes de integrá-los.
+
+A trilha da Cachoeira do Vale sai pelo oeste da praça do Pet Shop. No mirante há um banco e, ao longo da margem, pedras de rio que podem ser guardadas como lembrança. As bancas do vale vendem itens próprios para usar no companheiro ativo pela Mochila.

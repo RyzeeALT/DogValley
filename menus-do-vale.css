@@ -1,0 +1,286 @@
+/* Paleta de latão, pinho e papel. Cada painel usa o material do seu objeto no jogo. */
+:root {
+    --dv-night: #182c27;
+    --dv-pine: #29443a;
+    --dv-deep: #2b201b;
+    --dv-brass: #ce9a58;
+    --dv-light: #f4d99e;
+    --dv-page: #f3e3bd;
+    --dv-rule: #d6b882;
+    --dv-ink: #402d26;
+}
+.dv-overlay:not(.title-screen):not([data-screen=dialogue]), .modal {
+    background: #121b18aa;
+    padding: clamp(8px,2vw,24px);
+}
+.dv-panel:not([data-screen=title],[data-screen=dialogue],[data-screen=paperMap]), .shop-panel {
+    width: min(640px, 100%);
+    border: 3px solid var(--dv-deep);
+    border-image: none;
+    color: var(--dv-ink);
+    background: var(--dv-page);
+    box-shadow: 0 0 0 2px #a4633d, 0 6px 0 2px #1b1612a0;
+    scrollbar-color: #a97449 #e5c894;
+    scrollbar-width: thin;
+}
+.dv-panel:not([data-screen=title],[data-screen=dialogue]) .dv-head, .shop-header {
+    color: var(--dv-light);
+    background: var(--dv-pine);
+    border: 0;
+    border-bottom: 3px solid var(--dv-brass);
+    box-shadow: inset 0 2px #4b6050;
+    padding: 13px clamp(13px,3vw,25px);
+}
+.dv-head p:empty { display: none; }
+.dv-panel:not([data-screen=title],[data-screen=dialogue]) .dv-head h2, .shop-header h2 { font-size: clamp(20px,3vw,29px); }
+.dv-panel:not([data-screen=title],[data-screen=dialogue]) .dv-foot {
+    border: 0;
+    border-top: 2px solid var(--dv-rule);
+    background: #e6c894;
+    padding: 8px clamp(12px,3vw,24px);
+}
+.dv-panel:not([data-screen=title],[data-screen=dialogue]) .dv-content { padding: clamp(12px,3vw,24px); }
+.dv-panel:not([data-screen=dialogue],[data-screen=title]) button, .shop-panel button {
+    border-radius: 0;
+    background: #f7e5be;
+    color: #472f23;
+    border: 1px solid #9a6946;
+    box-shadow: inset 0 -2px #d7b378;
+    min-height: 32px;
+}
+.dv-panel:not([data-screen=title],[data-screen=dialogue]) button:is(.primary,[aria-pressed=true],:hover):not(:disabled),
+.shop-panel button:hover:not(:disabled) { background: #365447; color: #fff0c5; box-shadow: inset 0 -2px #263f34; border-color: #233e34; }
+.dv-panel button:focus-visible, .shop-panel button:focus-visible { outline: 2px solid #b3532e; outline-offset: 2px; }
+.dv-panel button:disabled,.shop-panel button:disabled { opacity: .6; }
+.dv-panel:not([data-screen=title],[data-screen=dialogue]) .dv-buttons button::before { display: none; }
+.dv-panel button { overflow-wrap: anywhere; }
+.dv-panel progress {
+    appearance: none;
+    height: 9px;
+    border: 1px solid #9b724b;
+    border-radius: 0;
+    background: #daba87;
+}
+.dv-panel progress::-webkit-progress-bar { background: #daba87; }
+.dv-panel progress::-webkit-progress-value { background: #55754c; }
+.dv-panel progress::-moz-progress-bar { background: #55754c; }
+
+/* Abertura emoldurada pela própria Vila Central. */
+.dv-overlay.title-screen {
+    background: linear-gradient(90deg,#182522e8 0%,#172621ab 32%,#263b3120 72%), url('assets/map.png') center 63% / cover;
+    image-rendering: pixelated;
+    padding: clamp(16px,6vw,90px);
+    justify-items: start;
+}
+.title-screen .dv-panel[data-screen=title] {
+    width: min(430px,100%);
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    align-items: stretch;
+    text-align: left;
+    overflow: visible;
+}
+.title-screen .dv-head { padding: 0; }
+.title-screen .dv-head h2 img { margin: 0; width: min(100%,408px); }
+.title-screen .dv-content { padding: 0; }
+.title-screen .dv-buttons {
+    width: min(345px,100%);
+    background: #1d342deb;
+    border: 2px solid #c78f4e;
+    border-image: none;
+    margin: 0;
+    padding: 8px;
+    gap: 0;
+    box-shadow: 4px 4px #191d1b8c;
+}
+.title-screen .dv-buttons button {
+    position: relative;
+    border: 0;
+    border-bottom: 1px solid #59765e;
+    background: transparent;
+    color: #f6dca7;
+    box-shadow: none;
+    padding: 14px 15px 14px 38px;
+    min-height: 44px;
+    text-align: left;
+    font-size: clamp(16px,2.4vw,21px);
+}
+.title-screen .dv-buttons button:last-child { border-bottom: 0; }
+.title-screen .dv-buttons button::before {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    left: 16px;
+    top: calc(50% - 4px);
+    background: #edc079;
+    transform: rotate(45deg);
+    opacity: .72;
+}
+.title-screen .dv-buttons button:is(:focus-visible,:hover):not(:disabled) { background: #3e5e49; color: #fff0c8; }
+.title-screen .dv-buttons button:is(:focus-visible,:hover):not(:disabled)::before { background: #ffeaaa; }
+.title-screen .dv-buttons button:disabled { color: #b6b7a3; }
+.title-screen .dv-characters, .title-screen .dv-foot { display: none; }
+
+/* Diário encadernado com índice, vinco, folhas e capítulos numerados. */
+.dv-overlay #uiPanel[data-screen=journal] {
+    width: min(925px,100%);
+    border: 5px solid #62402d;
+    background: #ead4a5;
+    box-shadow: inset 0 0 0 2px #c59454, 0 0 0 2px #2b201b, 0 7px 0 2px #1d171372;
+}
+#uiPanel[data-screen=journal] .dv-head { background: #654431; position: sticky; top: 0; z-index: 2; }
+#uiPanel[data-screen=journal] .dv-foot { position: sticky; bottom: 0; z-index: 2; }
+#uiPanel[data-screen=journal] .dv-content { padding: 0; }
+.journal-spread { display: grid; grid-template-columns: 174px minmax(0,1fr); }
+.journal-index {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    padding: 16px 10px;
+    background: repeating-linear-gradient(180deg, transparent 0 25px,#90623920 25px 26px), #e5c28b;
+    border-right: 4px double #9d704a;
+}
+#uiPanel .journal-index button {
+    position: relative;
+    text-align: left;
+    padding: 5px 7px 5px 14px;
+    box-shadow: none;
+    border-color: transparent;
+    background: transparent;
+    text-transform: none;
+    font-size: 14px;
+}
+#uiPanel .journal-index button[aria-current=page] {
+    background: #485e42;
+    color: #fff0c4;
+    border-color: #35482d;
+    box-shadow: 2px 2px #845b3a55;
+}
+#uiPanel .journal-index button[aria-current=page]::before { content: '›'; position: absolute; left: 4px; }
+.journal-page {
+    min-width: 0;
+    padding: clamp(12px,3vw,28px);
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    background: linear-gradient(90deg,#b67e4f3c, transparent 12px), #f6e8c4;
+}
+#uiPanel .journal-page .story-current { background: transparent; border: 0; box-shadow: none; padding: 4px 0 14px; border-bottom: 2px solid var(--dv-rule); }
+#uiPanel .journal-page .story-current h3 { font-size: clamp(19px,3vw,30px); }
+#uiPanel .story-chapter, #uiPanel .tech-task {
+    border: 0;
+    border-bottom: 1px solid #d0ae79;
+    background: transparent;
+    box-shadow: none;
+}
+#uiPanel .story-chapter.current { background: #e3dfad; }
+#uiPanel .journal-objectives {
+    padding: 8px 10px;
+    border-left: 3px solid #ae7946;
+    background: #ead6a9;
+}
+.journal-objectives summary { cursor: pointer; }
+#uiPanel .journal-page .story-chapter { padding-block: 6px; }
+#uiPanel .journal-page .story-chapter p { margin: 2px 0; }
+.journal-objectives p { margin: 6px 0 2px; }
+
+/* Espelho, retratos de tecido e peças etiquetadas. */
+.dv-overlay #uiPanel[data-screen=wardrobe] { width: min(820px,100%); background: #e4c18c; }
+.wardrobe { display: grid; grid-template-columns: minmax(170px, .74fr) minmax(0,1.6fr); align-items: start; gap: clamp(12px,3vw,24px); }
+.fitting-room {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 9px;
+    padding: 14px;
+    border: 3px solid #4f3c31;
+    background: #244039;
+    box-shadow: inset 0 0 0 2px #b8824e, 3px 3px #9b6c48;
+    color: #ffebbe;
+}
+.wardrobe-mirror {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 200px;
+    border: 3px double #b78e5b;
+    background: repeating-linear-gradient(130deg,transparent 0 46px,#def3b917 46px 50px,transparent 50px 71px), linear-gradient(#6d927e,#40655a);
+}
+.wardrobe-mirror canvas { image-rendering: pixelated; width: 120px; height: 150px; max-width: 100%; object-fit: contain; filter: drop-shadow(3px 3px #2a302ac0); }
+.wardrobe-facing { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.wardrobe-options { display: grid; gap: 11px; }
+.wardrobe-options fieldset { margin: 0; min-width: 0; padding: 6px 8px 9px; border: 1px solid #a8794c; background: #eed2a0; }
+.wardrobe-options legend { padding: 0 5px; font-size: 16px; }
+.piece-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(86px,1fr)); gap: 5px; }
+.wardrobe-options button.piece {
+    padding: 4px 4px 7px;
+    display: grid;
+    justify-items: center;
+    grid-template-rows: 44px auto;
+    align-items: center;
+    text-transform: none;
+    font-size: 12px;
+    line-height: 1.2;
+}
+.piece canvas { width: 40px; height: 44px; image-rendering: pixelated; object-fit: contain; }
+.wardrobe-message { margin: 0; font-size: 12px; }
+
+/* Inventário costurado, fichas dos cães e balcão das lojas. */
+.dv-overlay #uiPanel[data-screen=inventory] { width: min(680px,100%); background: #d8b485; }
+#uiPanel[data-screen=inventory] .dv-grid, #uiPanel[data-screen=inventory] .dv-details {
+    padding: 11px;
+    border: 2px dashed #936446;
+    background: #ead1a4;
+    box-shadow: inset 0 0 0 3px #cfac79;
+}
+#uiPanel[data-screen=inventory] .dv-grid :is(button,.empty) { background: #cba575; }
+#uiPanel[data-screen=inventory] .dv-grid button[aria-pressed=true] { background: #42624c; }
+.dv-overlay #uiPanel[data-screen=dogs] { width: min(790px,100%); }
+#uiPanel[data-screen=dogs] .dog-sheet { background: #fff0cc; border: 1px solid #ad8055; box-shadow: inset 0 0 0 4px #ead3a4; }
+#uiPanel[data-screen=dogs] .dog-heading { background: #e0c38c; padding: 5px 8px; border-bottom: 2px solid #ba8e5b; }
+#uiPanel[data-screen=pause] .trail-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; }
+#uiPanel[data-screen=pause] button.trail-action {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    text-transform: none;
+    padding: 8px;
+    border-color: #9a754d;
+}
+.trail-action img { width: 21px; height: 21px; object-fit: contain; image-rendering: pixelated; }
+#uiPanel[data-screen=pause] .trail-action.primary { grid-column: 1/-1; }
+#uiPanel .dv-slot { background: #e3c38f; border: 1px solid #9c744b; box-shadow: inset 0 -3px #bc8d5e; }
+#uiPanel .dv-setting,.dv-panel .tech-control { border: 0; border-bottom: 1px solid var(--dv-rule); background: #e9d2a6; padding: 10px; }
+#uiPanel .dv-setting input[type=range] { accent-color: #496a4a; }
+#uiPanel[data-screen=paperMap] { color: var(--dv-ink); }
+.paper-map-art .paper-title { color: #4a3529; text-shadow: 1px 1px #fce7b9; }
+.paper-map-art .paper-pin { background: #3b6656; box-shadow: 0 0 0 2px #284438; }
+.paper-map-art .paper-legend { padding: 4px 7px; border-top: 1px solid #ab784a; }
+.shop-panel { width: min(670px,100%); background: #e7c991; }
+.shop-panel .catalog { gap: 9px; }
+.shop-panel .product { background: #f5dfaf; border: 1px solid #aa744a; box-shadow: inset 0 -3px #cba166; }
+.shop-panel .product-art { background: #dfc38d; }
+.shop-panel .shop-bag { background: #e4c28c; border: 1px dashed #aa7653; }
+.dv-panel[data-screen=dialogue] { box-shadow: inset 0 0 0 2px #f5d193, 0 5px 0 #211a23aa; }
+#uiPanel[data-screen=dialogue] .conversation-page { background: linear-gradient(#fff1cc, #efd29d); }
+#uiPanel[data-screen=dialogue] .conversation-speaker { background: #29443a; }
+#uiPanel[data-screen=dialogue] .conversation-speaker img { border: 3px double #c28f55; }
+
+@media (max-width: 600px) {
+    .dv-overlay.title-screen { justify-items: center; background-image: linear-gradient(#18252299,#182522eb),url('assets/map.png'); }
+    .title-screen .dv-panel[data-screen=title] { align-items: center; }
+    .journal-spread { grid-template-columns: minmax(0,1fr); }
+    .journal-index { display: flex; flex-wrap: wrap; border-right: 0; border-bottom: 4px double #a8794c; padding: 6px 8px; }
+    #uiPanel .journal-index button { padding: 4px 8px 4px 12px; font-size: 12px; }
+    .wardrobe { grid-template-columns: minmax(0,1fr); gap: 10px; }
+    .fitting-room { grid-template-columns: 105px 1fr; padding: 6px; }
+    .wardrobe-mirror { min-height: 104px; }
+    .wardrobe-mirror canvas { width: 80px; height: 100px; }
+    .piece-options { grid-template-columns: repeat(auto-fit,minmax(68px,1fr)); }
+}
+@media (max-width: 365px) {
+    #uiPanel[data-screen=pause] .trail-menu { grid-template-columns: 1fr; }
+}
