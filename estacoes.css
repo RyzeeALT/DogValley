@@ -1,0 +1,6 @@
+/* Calendário pequeno e integrado à estética existente. */
+.season-hud{position:fixed;top:12px;left:12px;z-index:6;background:#f5dfaa;color:#4d3424;border:2px solid #785133;box-shadow:2px 2px 0 #412e23;font-family:DogValleyPixel,monospace;font-size:13px;line-height:1.5;padding:5px 9px;pointer-events:none;}
+.season-hud:empty,body:has(#uiOverlay:not([hidden])) .season-hud,body:has(#photoTools:not([hidden])) .season-hud{display:none;}
+.season-hud[data-season="inverno"]{background:#e7f1f5;border-color:#64839a;color:#29495d;}
+.season-hud[data-season="outono"]{background:#f0ce95;}
+@media(max-width:650px){.season-hud{top:48px;font-size:11px;padding:4px 6px;}}

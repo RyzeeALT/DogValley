@@ -1,0 +1,5 @@
+# DogValley v0.28.5.3 — Vegetação recortada e integrada
+
+Base: v0.28.4.1, anterior aos recortes defeituosos. A imagem aprovada foi separada pela máscara alfa, não por uma grade. 26 modelos individuais, com variantes sazonais; 74 novos elementos em seis regiões, sendo sete árvores novas. Árvores existentes selecionadas receberam nova arte ancorada no tronco original. Os demais sprites e sistemas anteriores foram mantidos. Objetos sólidos novos usam colisões na base, enquanto flores, grama e cogumelos são decoração de chão. A vegetação foi posicionada em pontos livres de cercas, trilhas, água (exceto lírios), objetos e reservas conhecidas.
+
+Validação: execução real do jogo no Chromium com recursos locais incorporados, seis regiões abertas, capturas comparáveis ao meio-dia na primavera, três estações adicionais abertas na Pradaria, teste de movimentação, bases de colisão dos novos objetos sólidos e carregamento dos novos recursos. Não houve erros JavaScript observados. Não foi feito percurso manual exaustivo de todas as rotas e missões. O save continua usando o formato anterior.

@@ -1,3 +1,55 @@
+# v0.27.7 — Polimento e Imersão
+
+- Transição pixelada entre regiões com nome do destino; porta da casa animada por seis PNGs derivados da arte original, abertura/fechamento sem alteração de colisões.
+- Equipamento e remoção com prévia real do cão e brilho no mundo; animação de coleta mantém o item visível nas mãos antes de guardá-lo.
+- Sete retratos de moradores derivados dos sprites originais, com quadros de fala e piscada. As expressões são simples, não retratos desenhados do zero.
+- Feedback de compra e recebimento de moedas em entregas/recompensas. O jogo ainda não possui comércio de revenda livre.
+- Oito loops OGG originais sintetizados, com melodias distintas para abertura, seis regiões e casa; transição de volume e controle de áudio existente. Loops curtos de 17–28 segundos, não trilhas instrumentais longas.
+- Passos diferenciados para madeira, grama, neve, terra e poças. Cursor em PNG, transição de abertura/fechamento de menus e tela de carregamento com progresso dos recursos essenciais.
+- Nenhuma alteração de preços, geometria do mapa, IDs ou formato dos saves. Recursos em `assets/imersao/`, lógica em `imersao.js`, estilo em `imersao.css`.
+- Testes Chromium com recursos incorporados e armazenamento simulado: novo jogo, entrada/saída de casa, coleta de pedra, compra de coleira, equipamento e diálogo. A navegação HTTP e file:// foi bloqueada pelo ambiente de teste. Não foi verificada a publicação no GitHub nem a qualidade auditiva em um dispositivo real.
+
+# v0.27.6 — Interface clássica
+
+- Interface implementada a partir da referência aprovada: moldura extraída da arte, placas de título e botões em pixel art, ícones de pausa extraídos da referência.
+- Mochila com cinco categorias reais, grade de 28 espaços e detalhes do item abaixo. Apenas os itens adquiridos ocupam espaços; itens ainda não adquiridos não aparecem como se estivessem na mochila. Os espaços são visuais, sem novo limite de inventário.
+- Ficha dos cães com lista lateral, retrato maior, barras coloridas, comandos e acessórios.
+- Diário com abas ilustradas e capítulos à esquerda, objetivos à direita; todos os conteúdos anteriores preservados.
+- Ajustes de layout para configurações, guarda-roupa, loja, diálogos, slots, início e telas menores. Mapa de papel mantido.
+- Nenhuma alteração às regras, preços, IDs ou formato dos saves.
+
+# v0.27.4 — Neve e correções visuais
+
+- Corrigida a máscara sazonal em torno do Pet Shop; iluminação interna suavizada.
+- Neve intermitente com acúmulo gradual em locais livres e persistência no save.
+- Neve no pelo e partículas próprias ao sacudir; proteção contra precipitação em interiores.
+- Acessórios menores, alinhados à cabeça e ao pescoço de cada raça e quadro, incluindo rolagem.
+
+# v0.27.3 — Acessórios caninos
+
+Acessórios em PNG por raça, direção e frame, compostos sobre o sprite real com máscara de transparência. Coleira, bandana e laço preservam a cor original e acompanham as animações, repouso e reflexos. Os IDs e saves foram mantidos.
+
+# v0.27.2 — Itens e coleta
+
+Novos sprites para coletáveis, consumíveis, coleira e bandana; kit com ícone próprio. Quatro variantes de vitória-régia e seleção de pontos na água. Animação de coleta com 16 quadros derivados do personagem, integrada ao atlas de figurino. Saves e regras de missões mantidos.
+
+# v0.27.1 — Rio da Cachoeira
+
+Rio redesenhado nas quatro estações para harmonizar com o sprite original da queda. Correnteza com 12 PNGs, pedras e espuma, margens nevadas no inverno. Árvore superior esquerda removida, incluindo a colisão do tronco. Geometria da ponte, saída e queda original preservada.
+
+# DogValley v0.27 — As quatro estações
+
+Base: DogValley-master (cachoeira, figurino, feira, histórias e sistemas anteriores preservados).
+
+- Cachoeira redesenhada a partir do sprite aprovado, quatro quadros registrados com rochas estáveis; rio e ponte mantidos.
+- Calendário de 28 dias por estação, 112 por ano; 20 minutos reais por dia, pausa interrompe relógio. Dormir avança para a manhã do próximo dia.
+- As seis regiões externas têm fundos sazonais e árvores/plantas em PNG. Efeitos: pétalas, folhas de outono, neve, montinhos de neve. Casa e interior do Pet Shop mantidos.
+- F2 → Próxima estação permite testar as quatro estações. O avanço pelo debug altera o calendário salvo, portanto use um slot de teste.
+- Saves antigos começam no primeiro dia da primavera; exportação/importação preserva o dia atual.
+- A água continua corrente no inverno; não há gelo atravessável. Festivais, campeonatos e cultivo sazonal não estão incluídos.
+
+Execute `python -m http.server 8000` na pasta do projeto e acesse http://localhost:8000, ou abra index.html. Exporte seu save antes de atualizar.
+
 # DogValley v0.26.4 — Correções de cenário
 
 Postes externos padronizados, barracas novas, assentos e voos contínuos.

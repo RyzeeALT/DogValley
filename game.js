@@ -37,7 +37,7 @@ const $ = id => document.getElementById(id);
 // Carregamento dos recursos gráficos
 const load = src => {
     const i = new Image();
-    i.src = 'assets/' + src + '.png?v=269';
+    i.src = 'assets/' + src + '.png?v=2710';
     return i;
 };
 const imagensRegioes = Object.fromEntries(
@@ -51,6 +51,9 @@ const emCasa = () => regiaoAtual === 'casa';
 const player = Array.from({ length: 4 }, (_, r) => Array.from({ length: 4 }, (_, c) => load(`player_${r}_${c}`)));
 const runningPlayer = Array.from({ length: 4 }, (_, r) => Array.from({ length: 4 }, (_, c) => load(`run/run_${r}_${c}`)));
 const dogs = Array.from({ length: 5 }, (_, t) => Array.from({ length: 4 }, (_, r) => Array.from({ length: 4 }, (_, c) => load(`dog_${r}_${c + t * 4}`))));
+// Registra os sprites de caminhada antes de selecionar poses.
+for (let type=0; type<dogs.length; type++) for (let dir=0; dir<4; dir++)
+    dogs[type][dir].forEach((img, frame)=>acessoriosCaes.registrar(img,type,'walk',dir,frame));
 const coins = Array.from({ length: 4 }, (_, c) => load(`coin_0_${c}`));
 
 // O progresso é carregado apenas quando um slot é escolhido.
@@ -82,7 +85,7 @@ let effects = [];
 let last = null;
 let clock = 0;
 let transicao = null;
-const DURACAO_FADE = 260;
+const DURACAO_FADE = 420;
 
 // As colisões de cada região ficam em regioes.js.
 function caoAtivo(){const i=companheiros.ativo();return i===null?null:pets[i];}
@@ -95,7 +98,7 @@ function caesDaRegiao(){
 }
 // O companheiro não bloqueia o jogador: evita aprisionar os dois em pontes e portas.
 function rectsRegiao(id) {
-    return id==='casa' ? casaVisual.colisoes() : vegetacao.colisoes(id,regioes[id].colisoes);
+    return id==='casa' ? casaVisual.colisoes() : [...vegetacao.colisoes(id,regioes[id].colisoes),...natureza2853.colisoes(id)];
 }
 function colisaoEstatica(id,x,y) {
     const r=regioes[id];
@@ -114,7 +117,7 @@ function dogAction(i,acao){
     const d=pets[i], f=companheiros.ficha(i), ativo=companheiros.ativo();
     const perto=(d.home===regiaoAtual||ativo===i)&&distance(d)<130;
     if(acao==='favorito'){if(!companheiros.favorito(i))return 'Adote primeiro.';save();return 'Preferência atualizada.';}
-    if(acao.startsWith('equipar:')){const a=acao.split(':')[1];if(a!=='nenhum'&&!vidaCanina.tem(a))return 'Compre o acessório no Pet Shop.';if(!companheiros.equipar(i,a==='nenhum'?null:a))return 'Adote primeiro.';save();return 'Acessório atualizado.';}
+    if(acao.startsWith('equipar:')){const a=acao.split(':')[1];if(a!=='nenhum'&&!vidaCanina.tem(a))return 'Compre o acessório no Pet Shop.';const anterior=f.acessorio;if(!companheiros.equipar(i,a==='nenhum'?null:a))return 'Adote primeiro.';if(anterior!==(a==='nenhum'?null:a)){imersao.equipWorld(d,clock,regiaoAtual);sons.efeito(a==='nenhum'?'unequip':'equip');}save();return 'Acessório atualizado.';}
     if(treinamento.ativo())return 'Termine o treinamento primeiro.';
     if(acao==='seguir'||acao==='dispensar'){
         fetchState=null;vidaCanina.cancelar();
@@ -292,6 +295,7 @@ function save() {
         tecnicos.evaluate(snapshot());
         persisted = interfaceDV.save(snapshot());
     }
+    imersao.money(balance);
     sensacao.reward(balance,clock,p);
     if(interfaceDV.blocked()||!$('shop').hidden)sensacao.wallet(balance,0,true);
     updateJournal();
@@ -330,7 +334,7 @@ function updateJournal() {
 const products = [
     { id: 'treat', name: 'Petisco', image: 'treat', price: 5,
         description: 'Alimenta seu cachorro (+35 saciedade) ou dá +8 moedas na próxima entrega.' },
-    { id: 'kit', name: 'Kit de brinquedos', image: 'toy', price: 25,
+    { id: 'kit', name: 'Kit de brinquedos', image: 'itens/kit', price: 25,
         description: 'Melhoria permanente. Receba +5 moedas em todas as entregas.' },
     { id: 'ball', name: 'Bolinha', image: 'toy', price: 35,
         description: 'Item permanente. Libera a brincadeira de buscar bolinha com o companheiro ativo.' },
@@ -345,6 +349,7 @@ function nearCounter() {
 let shopVendor = null;
 
 function shopAccess() {
+    if (!npcVila.isOpen(shopVendor)) return false;
     if (!shopVendor) return nearCounter();
     return (feira.action(regiaoAtual,p) || npcVila.action(p,regiaoAtual))?.npc === shopVendor;
 }
@@ -372,6 +377,7 @@ function buy(product) {
         || (product.id === 'kit' && kit) || (product.id === 'ball' && ball) || vidaCanina.tem(product.id)) return;
     if (product.effect && !achados.buy(product.id)) return;
     balance -= product.price;
+    imersao.purchase(product);
     if (product.id === 'treat') treats++;
     else if (product.id === 'kit') kit = true;
     else if(product.id==='ball') ball = true;
@@ -387,7 +393,7 @@ for (const product of products) {
     const card = document.createElement('article');
     card.className = 'product';
     card.innerHTML = `
-        <div class="product-art"><img src="assets/${product.image}.png" alt=""></div>
+        <div class="product-art"><img src="assets/${product.image}.png?v=279" alt=""></div>
         <h4>${product.name}</h4>
         <p>${product.description}</p>
         <div class="price"><img src="assets/coin_0_0.png" alt="">${product.price} moedas</div>
@@ -399,9 +405,11 @@ for (const product of products) {
 function openShop(vendor = null) {
     if (!$('shop').hidden) return;
     shopVendor = vendor;
+    if (!npcVila.isOpen(vendor)) {tecnicos.notify("Loja fechada", "Horário: "+npcVila.hours(vendor));shopVendor=null;return;}
     if (!shopAccess()) { shopVendor = null; return; }
     $('shopTitle').textContent = vendor ? feira.stalls[vendor].name : 'Pet Shop';
     $('shop').hidden = false;
+    imersao.menuOpen(document.querySelector('.shop-panel'));
     $('worldPrompt').hidden = true;
     keys.clear();
     $('shopMessage').textContent = 'Escolha um item para sua aventura.';
@@ -411,6 +419,7 @@ function openShop(vendor = null) {
 
 function closeShop() {
     if ($('shop').hidden) return;
+    imersao.menuClose($('shop'));
     $('shop').hidden = true;
     shopVendor = null;
     keys.clear();
@@ -458,7 +467,7 @@ function positionWorldPrompt(action) {
         prompt.setAttribute('aria-label', action.label);
         prompt.title = action.label;
     }
-    const symbol = ({sit:'▾',stand:'▴',pick:'✦',favorItem:'✦',worldPickup:'✦',homeCollect:'✦',deliver:'✓'})[action.type] || '···';
+    const symbol = ({sit:'▾',stand:'▴',pick:'✦',favorItem:'✦',worldPickup:'✦',valeEvent:'✦',homeCollect:'✦',deliver:'✓'})[action.type] || '···';
     if (prompt.textContent !== symbol) prompt.textContent = symbol;
     prompt.hidden = false;
 
@@ -509,7 +518,7 @@ function storyAdvance(expected){
     tecnicos.complete(step.title,step.coins?'+'+step.coins+' moedas':'',historia.finished()?'Campanha concluída':'Objetivo concluído');
     if(historia.finished())iniciarFestival();
     save();
-    if(historia.finished())interfaceDV.talk({name:'Bento',portrait:'assets/loja/lojista_0_0.png',text:'A Festa das Patas está de volta! Você ganhou 60 moedas, dois petiscos e uma bandana. Pingo, Churros e Yuki agora confiam em você. Continue explorando, adotando seus amigos e atendendo aos pedidos da vila.',choices:[{label:'Continuar aventura'}]});
+    if(historia.finished())interfaceDV.talk({name:'Bento',portrait:'assets/loja/lojista_0_0.png?v=2710',text:'A Festa das Patas está de volta! Você ganhou 60 moedas, dois petiscos e uma bandana. Pingo, Churros e Yuki agora confiam em você. Continue explorando, adotando seus amigos e atendendo aos pedidos da vila.',choices:[{label:'Continuar aventura'}]});
 }
 const pickupArt = Object.fromEntries(['itens/caderno','itens/caixa','itens/sementes','props/madeira','props/flores','itens/fita','itens/boia','itens/pedra'].map(path=>[path,load(path)]));
 const storyArt = {book:pickupArt['itens/caderno'],chest:pickupArt['itens/caixa'],ball:toyImage};
@@ -517,7 +526,7 @@ function recolher(target,item) {
     const dx=target.x-p.x,dy=target.y-p.y;
     if(Math.abs(dx)+Math.abs(dy)>5)p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?1:2):(dy>0?0:3);
     keys.clear();
-    animacoes.command(p,'pet',clock,650);
+    animacoes.command(p,'pick',clock,880);
     avancado.animate('pick',target,clock,item);
     sons.efeito('pick');
 }
@@ -539,7 +548,7 @@ function storyItemAction(){
 }
 function storyShop(){
     const step=historia.current();const choices=[];
-    const portrait = "assets/loja/lojista_0_0.png";
+    const portrait = "assets/loja/lojista_0_0.png?v=2710";
     const bento = (text, options)=>interfaceDV.talk({name:"Bento",role:"Pet Shop",portrait,text,choices:options});
     const leave = {label:"Até mais",action:()=>bento("Até logo! Se passar pela praça amanhã, traga seu amigo para me visitar.",[{label:"Fechar"}])};
     const about = {label:"Como a loja reabriu?",action:()=>bento(
@@ -551,7 +560,7 @@ function storyShop(){
         const expected=historia.snapshot().stage;
         choices.push({label:step.choice,action:()=>storyAdvance(expected)});
         choices.push({label:'Ver produtos',action:openShop},about,leave);
-        interfaceDV.talk({name:'Bento',portrait:'assets/loja/lojista_0_0.png',text:step.text,choices});return;
+        interfaceDV.talk({name:'Bento',portrait:'assets/loja/lojista_0_0.png?v=2710',text:step.text,choices});return;
     }
     if(historia.finished()){
         const state=historia.snapshot();const request=historia.request();
@@ -559,7 +568,7 @@ function storyShop(){
         if(state.errand==='return')choices.push({label:'Entregar pedido',action:()=>{if(historia.deliverRequest()){balance+=15;avancado.record('care',request.title,15);tecnicos.complete(request.title,'+15 moedas');save();}}});
         choices.push({label:'Ver produtos',action:openShop},about,leave);
         const text=state.errand==='return'?'Obrigado por trazer o pedido! Aqui está sua recompensa.':state.errand==='collect'?request.goal:'A festa está de volta, mas ainda precisamos de pequenas ajudas. Pedido disponível: '+request.title+'. '+request.goal+' Recompensa: 15 moedas.';
-        interfaceDV.talk({name:'Bento',portrait:'assets/loja/lojista_0_0.png',text,choices});return;
+        interfaceDV.talk({name:'Bento',portrait:'assets/loja/lojista_0_0.png?v=2710',text,choices});return;
     }
     bento('Que bom ver alguém passar por aqui. Os cães gostaram de ter companhia na praça de novo.',[{label:'Ver produtos',action:openShop},about,leave]);
 }
@@ -621,7 +630,7 @@ function descansarEmCasa(){
 }
 function trocarPorPorta(destino,x,y){
     if(transicao||!imagensRegioes[destino]?.naturalWidth)return;
-    sensacao.openDoor(clock,regiaoAtual);keys.clear();transicao={saida:{destino,chegadaX:x,chegadaY:y},inicio:clock,trocou:false};$('worldPrompt').hidden=true;
+    sensacao.openDoor(clock,regiaoAtual);keys.clear();transicao={saida:{destino,chegadaX:x,chegadaY:y},inicio:clock,trocou:false,porta:true};$('worldPrompt').hidden=true;
 }
 function contextualAction() {
     const objeto = interacoes.acao(p, regiaoAtual);
@@ -634,6 +643,7 @@ function contextualAction() {
     if(!treinamento.ativo() && story?.region===regiaoAtual && ['item','wait'].includes(story.kind) && distance(story)<55)return {type:'storyItem',anchor:story,label:historia.waiting()?'Aguarde em silêncio':story.choice};
     if(story?.kind==='dog'&&story.region===regiaoAtual&&distance(pets[story.dog])<92&&!treinamento.ativo())return {type:'dogCare',dog:story.dog,anchor:pets[story.dog],label:'Conversar com '+pets[story.dog].name};
     if(mission?.stage==='return'&&caesDaRegiao().includes(pets[mission.dog])&&distance(pets[mission.dog])<92)return {type:'deliver',label:`Entregar a ${pets[mission.dog].name}`,anchor:pets[mission.dog]};
+    const event=vidaVale.action(regiaoAtual,p);if(event&&!treinamento.ativo())return event;
     const favor = feira.targets(regiaoAtual).find(item=>distance(item)<53);
     if (favor && !treinamento.ativo()) return {type:'favorItem',favor,anchor:favor,label:'Recolher '+favor.item.toLowerCase()};
     const npcAction = feira.action(regiaoAtual,p) || npcVila.action(p, regiaoAtual);
@@ -642,7 +652,7 @@ function contextualAction() {
         return objeto || (noCampo()?treinamento.acao(p):null) || npcAction || cachorroProximo();
     }
     if (objeto) return objeto;
-    if (nearCounter()) return { type: 'shop', label: 'Abrir Pet Shop' };
+    if (nearCounter()) return { type: 'shop', label: npcVila.isOpen(null)?'Abrir Pet Shop':'Pet Shop fechado · '+npcVila.hours(null) };
     if (mission) {
         const dog = pets[mission.dog];
         if (mission.stage === 'search' && distance(toySpots[mission.spot]) < 48) {
@@ -675,7 +685,7 @@ function conversarMorador(action) {
     save();
     const [storyTitle,storyText,question,answer] = feira.stories[id];
     const stall = feira.stalls[id];
-    const leave = {label:"Até mais",action:()=>page(feira.farewells[id],[{label:"Fechar"}])};
+    const leave = {label:"Até mais",action:()=>page(feira.farewells[id]||"Até logo!",[{label:"Fechar"}])};
     const page = (text,choices)=>interfaceDV.talk({...chat,text,choices});
     const menu = (text=chat.text) => {
         const choices = [
@@ -691,7 +701,7 @@ function conversarMorador(action) {
         if (stall) {
             const favor = stall.favor;
             const status = feira.stage(id);
-            choices.push({label:"Ver produtos",action:()=>openShop(id)});
+            choices.push({label:npcVila.isOpen(id)?"Ver produtos":"Fechado · "+npcVila.hours(id),action:()=>openShop(id)});
             if (!status) choices.unshift({label:"Precisa de ajuda?",action:()=>page(favor.ask+ " Pago "+favor.reward+" moedas pelo favor.",[
                 {label:"Aceitar favor",action:()=>{if(feira.transition(id,undefined,"collect")){
                     tecnicos.notify("Favor aceito",favor.goal); save();
@@ -709,6 +719,7 @@ function conversarMorador(action) {
             }});
         }
         if (id==="pescador" && !mapOwned) choices.push({label:"Comprar mapa · 150 moedas", action:()=>{
+            if(!npcVila.isOpen(id)){page("Volte durante o horário "+npcVila.hours(id),[{label:"Voltar à conversa",action:menu},leave]);return;}
             if (balance<150) {page("O mapa custa 150 moedas.",[{label:"Voltar à conversa",action:menu},leave]);return;}
             balance-=150;mapOwned=true;avancado.record("purchase","Mapa do vale",-150);
             tecnicos.notify("Mapa adquirido","Disponível no menu de pausa.");save();
@@ -723,6 +734,7 @@ function interact() {
     const action = contextualAction();
     if (!action) return;
     switch (action.type) {
+        case 'valeEvent': {const e=vidaVale.collect(regiaoAtual,p);if(e){balance+=e.reward;recolher(e,vidaVale.image(e));tecnicos.notify(e.title,'+'+e.reward+' moedas · '+e.text);save();}return;}
         case 'worldPickup':
             if(achados.collect(action.anchor.id)){
                 recolher(action.anchor,pickupArt[action.anchor.image]);
@@ -825,7 +837,7 @@ C.tabIndex = 0;
 save();
 
 function abrirMapa(){
-    if(!interfaceDV.active()||interfaceDV.blocked()||!$('shop').hidden||interacoes.bloqueado()||transicao||treinamento.ativo()||avancado.photo)return;
+    if(!interfaceDV.active()||avancado.locked()||interfaceDV.blocked()||!$('shop').hidden||interacoes.bloqueado()||transicao||treinamento.ativo()||avancado.photo)return;
     if(!mapOwned){tecnicos.notify('Mapa ainda não adquirido','Compre com Seu Nilo na Pradaria do Lago · 150 moedas.');$('status').textContent='Compre o mapa com Seu Nilo.';return;}
     interfaceDV.paperMap();
 }
@@ -837,7 +849,7 @@ addEventListener('keydown', e => {
     const k = tecnicos.resolve(e.key);
     sons.iniciar();
     if (interfaceDV.key(e)) return;
-    if (sonoCasa.ativo()) { e.preventDefault(); return; }
+    if (sonoCasa.ativo() || avancado.locked()) { e.preventDefault(); return; }
     if ($('shop').hidden && !interacoes.bloqueado() && !transicao && !treinamento.ativo() && avancado.key(e)) { e.preventDefault(); return; }
     if (avancado.photo && ['i','j','c','e','Escape'].includes(k)) { e.preventDefault();return; }
     if (!e.repeat && k === 'i' && $('shop').hidden && !interacoes.bloqueado() && !transicao) { e.preventDefault(); interfaceDV.inventory(); return; }
@@ -923,7 +935,7 @@ function verificarTransicao(dx,dy) {
         if(!imagem.complete||!imagem.naturalWidth){$('status').textContent='A próxima região ainda não carregou.';return false;}
         const chegada=chegadaSegura(saida);
         if(!chegada){$('status').textContent='Passagem bloqueada. Tente pelo centro da estrada.';return false;}
-        transicao={saida,chegada,inicio:clock,trocou:false};$('worldPrompt').hidden=true;return true;
+        transicao={saida,chegada,inicio:clock,trocou:false};sons.efeito('travel');$('worldPrompt').hidden=true;return true;
     }
     return false;
 }
@@ -942,7 +954,7 @@ function atualizarTransicao(t) {
         moradia.visit(regiaoAtual);
         if(!valid(p.x,p.y))Object.assign(p,regiao().spawn);
         reposicionarCompanheiro();
-        p.walkTime = 0;
+        p.walkTime = 0; p.stride = 0;
         effects = [];
         ambiente.limpar(); clima.limpar();
         transicao.trocou = true;
@@ -961,8 +973,7 @@ function atualizarTransicao(t) {
 function desenharTransicao(t) {
     if (!transicao) return;
     const f = (t - transicao.inicio) / DURACAO_FADE;
-    g.save(); g.globalAlpha = Math.max(0, Math.min(1, f <= 1 ? f : 2 - f));
-    g.fillStyle = '#17251d'; g.fillRect(0, 0, C.width, C.height); g.restore();
+    imersao.transition(g,C.width,C.height,f,regioes[transicao.saida.destino].nome,transicao.porta);
 }
 
 // Loop principal: movimento, animações e efeitos.
@@ -982,7 +993,8 @@ function frame(realTime) {
     if (t - lastAutosave >= 15000 && !transicao) { save(); lastAutosave = t; }
     if(sonoCasa.ativo()) atualizarSono(t);
     else clima.atualizar(dt);
-    polimento.atualizar(dt, clima.intensidade());
+    if(!$("shop").hidden&&!npcVila.isOpen(shopVendor)){const h=npcVila.hours(shopVendor);closeShop();tecnicos.notify("Fim do expediente","Horário: "+h);}
+    polimento.atualizar(dt, clima.nevando()?0:clima.intensidade());
     atualizarTransicao(t);
     const abrigado = (x, y) => emCasa() || (naVila() && lojaCenario.abrigado(x, y)) || (regiaoAtual==='residencial'&&[[128,188,384,310],[532,88,384,310],[932,188,384,310]].some(([a,b,w,h])=>x>=a&&x<=a+w&&y>=b&&y<=b+h));
     clima.atualizarChuva(dt, W, H, regiaoAtual, abrigado);
@@ -1016,7 +1028,6 @@ function frame(realTime) {
     }
     interacoes.atualizar(p, t);
     const mudouRegiao = verificarTransicao(dx,dy);
-    const estavaCorrendo = p.run;
     p.walk = !mudouRegiao && !interacoes.bloqueado() && (dx || dy) !== 0 && (p.x !== oldX || p.y !== oldY);
     p.run = Boolean(p.walk && correndo);
     if(historia.waiting()){
@@ -1035,7 +1046,8 @@ function frame(realTime) {
         if (tutorialRun >= 35) { changed = tecnicos.record('run') || changed; tutorialRun = -Infinity; }
         if (changed) save();
     }
-    p.walkTime = p.walk ? (estavaCorrendo === p.run ? p.walkTime + dt * 1000 : 0) : 0;
+    p.walkTime = p.walk ? p.walkTime + dt * 1000 : 0;
+    p.stride = p.walk ? ((p.stride || 0) + Math.hypot(p.x-oldX,p.y-oldY)) % 2016 : 0;
     camera.acompanhar(p, W, H, dt, mudouRegiao || dt === 0);
 
     if (noCampo()) {
@@ -1061,26 +1073,31 @@ function frame(realTime) {
         && !corredorSaida(n.region,x,y,140)
         && Math.hypot(x-p.x,y-p.y)>40
         && !caesDaRegiao().some(d=>Math.hypot(x-d.x,y-d.y)<40)
-        && !npcVila.visible(n.region).some(o=>o!==n&&Math.hypot(x-o.x,y-o.y)<50));
+        && !npcVila.visible(n.region).some(o=>o!==n&&Math.hypot(x-o.x,y-o.y)<50),
+        (n,x,y)=>colisaoEstatica(n.region,x,y)&&!corredorSaida(n.region,x,y,140),t);
     const moradoresVisiveis = npcVila.visible(regiaoAtual);
     const cachorrosVisiveis = caesDaRegiao();
     const parceiro=caoAtivo();
-    companheiros.tick(dt,p,clima.intensidade(),!!interacoes.pose(t)?.sentado,dentroDaLoja());
+    companheiros.tick(dt,p,clima.intensidade(),!!interacoes.pose(t)?.sentado,parceiro?abrigado(parceiro.x,parceiro.y):dentroDaLoja(),clima.nevando());
     if(parceiro&&vidaCanina.ativa(parceiro.id)&&distance(parceiro)>200)vidaCanina.cancelar();
     vidaCanina.atualizar(t,concluirTruque);
     const brincando = parceiro && !treinamento.ativo() && !transicao && fetchState?.dog === companheiros.ativo() ? atualizarBuscaBolinha(dt, t) : false;
     if(parceiro && !treinamento.ativo() && !transicao && !brincando && !vidaCanina.ativa(parceiro.id))companheiros.seguir(parceiro,p,dt,livreCompanheiro,!!interacoes.pose(t)?.sentado);
     const moradoresCasa=emCasa()?cachorrosVisiveis.filter(d=>d!==parceiro&&d.home==='casa'):[];
     for(const d of moradoresCasa)caesCasa.update(d,cachorrosVisiveis,p,t,dt,(x,y)=>colisaoEstatica('casa',x,y));
-    vida.atualizar(cachorrosVisiveis.filter(d=>d!==parceiro&&!moradoresCasa.includes(d)), p, t, dt, (d,x,y)=>podePassear(d,x,y,cachorrosVisiveis), treinamento.ativo() ? treinamento.cao : null, emCasa()?0:clima.intensidade(), clima.dados().minutos/60);
+    vida.atualizar(cachorrosVisiveis.filter(d=>d!==parceiro&&!moradoresCasa.includes(d)), p, t, dt, (d,x,y)=>podePassear(d,x,y,cachorrosVisiveis), treinamento.ativo() ? treinamento.cao : null, emCasa()?0:clima.intensidade(), clima.dados().minutos/60, abrigado, clima.nevando());
+    vidaVale.update(regiaoAtual,p,t,(x,y)=>colisaoEstatica(regiaoAtual,x,y)&&!corredorSaida(regiaoAtual,x,y,140));
     mundo262.update(regiaoAtual,p,dt,clima.intensidade(),clima.noite());
     const poses = new Map(cachorrosVisiveis.map(d => {
         const base=d===parceiro?companheiros.pose(d,t,dogs):moradoresCasa.includes(d)?caesCasa.pose(d,t,dogs):vida.pose(d,t,dogs,d===treinamento.cao&&treinamento.ativo());
         const pose=vidaCanina.pose(d,base,t,dogs);
-        return [d,moradoresCasa.includes(d)&&base.dormindo?{...pose,img:base.img,altura:animacoes.respiracao(d,t,true),dormindo:true}:animacoes.dog(d,pose,t,dogs,pose.modo,dt,pose.truque)];
+        const quadro = moradoresCasa.includes(d)&&base.dormindo
+            ? {...pose,img:base.img,altura:animacoes.respiracao(d,t,true),dormindo:true}
+            : animacoes.dog(d,pose,t,dogs,pose.modo,dt,pose.truque);
+        return [d,neveCaes.vestir(acessoriosCaes.vestir(d,quadro))];
     }));
     sensacao.wallet(balance,dt);
-    sons.atualizar(p, regiaoAtual, regiao().ambiente.estrada, t, clima.intensidade(), clima.noite(), dentroDaLoja());
+    sons.atualizar(p, regiaoAtual, regiao().ambiente.estrada, t, clima.nevando()?clima.intensidade()*.15:clima.intensidade(), clima.noite(), dentroDaLoja());
 
     if (polimento.consumirTrovao()) sons.trovao(dentroDaLoja());
 
@@ -1096,10 +1113,12 @@ function frame(realTime) {
     }
 
     if (emCasa()) casaVisual.fundo(g);
-    else vegetacao.fundo(g, regiaoAtual);
+    else if(!estacoes.mapa(g,regiaoAtual)) vegetacao.fundo(g, regiaoAtual);
+    if(regiaoAtual==='cachoeira')cachoeira.desenharRio(g,t);
     if(transicao)sensacao.doorArt(g,regiaoAtual,t);
     aguaAnimada.desenhar(g, t, regiaoAtual, W, H, clima.noite(), clima.intensidade(), (interfaceDV.settings.flashes ? polimento.brilhoRaio() : 0));
-    polimento.pocas(g, regiaoAtual, t, clima.intensidade(), clima.noite());
+    if(!clima.nevando())polimento.pocas(g, regiaoAtual, t, clima.intensidade(), clima.noite());
+    estacoes.piso(g,regiaoAtual);
     const playerImage=figurino.quadro(animacoes.player(p,t,player,runningPlayer),appearance,p.dir);
     const poseDescanso=interacoes.pose(t);
     const restImage=poseDescanso ? figurino.quadro(poseDescanso.sentado&&poseDescanso.sprite.naturalWidth
@@ -1116,6 +1135,7 @@ function frame(realTime) {
     if(regiaoAtual==='pradaria')deckNilo.desenhar(g);
     if(regiaoAtual==='cachoeira')cachoeira.desenharQueda(g,t,clima.noite());
     mundo262.piso(g,regiaoAtual,t);
+    natureza2853.piso(g,regiaoAtual,t);
     if(regiaoAtual==='cachoeira')cachoeira.desenharPonte(g);
     moradia.render(g,t,regiaoAtual);
     if (emCasa()) polimento.poeiraCasa(g, t, clima.noite());
@@ -1171,15 +1191,16 @@ function frame(realTime) {
         ...vegetacao.atores(g, regiaoAtual, t, clima.intensidade()),
         ...propsMundo.atores(g, regiaoAtual),
         ...mundo262.atores(g,regiaoAtual),
+        ...natureza2853.atores(g,regiaoAtual,t),
         ...mundo262.aves(g,regiaoAtual,t),
         ...(emCasa()?casaVisual.atores(g):[]),
         ...(sonoCasa.deitado()?[{y:536,render:()=>sonoCasa.cama(g,figurino.quadro(rostoSono,appearance,0),t)}]:[]),
         ...moradoresVisiveis.map(n => ({
             y: n.y,
             render: () => {
-                const sprite = npcVila.sprite(n.id, n.dir, n.frame);
+                const sprite = npcVila.sprite(n.id, n.dir, n.frame,n.working);
                 if (!sprite) return;
-                draw(sprite, n.x, n.y, 72, 90);
+                npcVila.drawSprite(g,sprite,n.x,n.y);
             }
         })),
         ...cachorrosVisiveis.map(d => ({
@@ -1188,7 +1209,7 @@ function frame(realTime) {
                 const pose = poses.get(d);
                 const tremor = pose.sacudindo ? Math.round(Math.sin(t/23)*3) : 0;
                 draw(pose.img, d.x+tremor, d.y - pose.salto, 76, pose.altura);
-                vidaCanina.enfeite(g,d,pose,tremor);vidaCanina.efeito(g,d,t);
+                vidaCanina.efeito(g,d,t);
                 if (fetchState && fetchState.dog === pets.indexOf(d) && fetchState.phase === 'return') {
                     draw(toyImage, d.x + (d.dir === 1 ? 10 : d.dir === 2 ? -10 : 0) + tremor, d.y - pose.salto - 20, 24, 24);
                 }
@@ -1216,13 +1237,18 @@ function frame(realTime) {
     ];
     actors.sort((a, b) => a.y - b.y).forEach(a => a.render());
 
+    npcVila.chatBubbles(g,regiaoAtual,t);
+    vidaVale.render(g,regiaoAtual,t);
     storyMarker(g,t);
-    ambiente.frente(g, t, dt);
+    if(!clima.nevando())ambiente.frente(g, t, dt);
     sensacao.world(g,regiaoAtual,t,clima.intensidade(),clima.noite(),qualidade);
     sensacao.draw(g,t);
+    imersao.world(g,t,regiaoAtual);
     iluminacao.aplicar(g, t, W, H, regiao().ambiente.lampadas, emCasa()?.04:clima.noite(), emCasa()?0:clima.intensidade(), naVila() ? lojaCenario.lampadas : null, (!emCasa() && interfaceDV.settings.flashes ? polimento.brilhoRaio() : 0), naVila() ? lojaCenario.janelas : (regiao().janelas || []));
-    polimento.insetos(g, regiaoAtual, t, clima.intensidade(), clima.noite());
-    clima.desenharChuva(g, abrigado);
+    if(!clima.nevando())polimento.insetos(g, regiaoAtual, t, clima.intensidade(), clima.noite());
+    if(!clima.nevando())clima.desenharChuva(g, abrigado);
+    estacoes.frente(g,regiaoAtual,t,abrigado,qualidade);
+    estacoes.hud();
 
     if (noCampo() && (treinamento.ativo() || treinamento.perto(p))) treinamento.renderizar(g, t);
 
@@ -1254,7 +1280,7 @@ function frame(realTime) {
     const target=mission?{...(mission.stage==='search'?toySpots[mission.spot]:pets[mission.dog]),region:mission.stage==='search'?'vila':companheiros.ativo()===mission.dog?regiaoAtual:pets[mission.dog].home}:((lar&&(moradia.snapshot().tracking||(!naVila()&&!noCampo())))?lar:story||lar);
     const objective=target?(target.region===regiaoAtual?target:rotaRegiao(regiaoAtual,target.region)):null;
     const goal=target?(target.region===regiaoAtual?(target.goal||'Objetivo da missão'):'Rumo a '+regioes[target.region].nome):'Explore o vale';
-    avancado.hud({id:regiaoAtual,p,dogs:cachorrosVisiveis,objective,rects:rectsAtuais,clock:clima.hora(),weather:clima.intensidade()>.2?'Chuva':'Tempo limpo',goal},t);
+    avancado.hud({id:regiaoAtual,p,dogs:cachorrosVisiveis,objective,rects:rectsAtuais,clock:clima.hora(),weather:clima.nevando()?(clima.neveIntensidade()>.08?'Neve':'Inverno · limpo'):clima.intensidade()>.2?'Chuva':'Tempo limpo',goal},t);
     g.restore(); // Interface HTML fica fora da transformação da câmera.
     desenharTransicao(t);
     sonoCasa.desenhar(g,C.width,C.height);
@@ -1289,14 +1315,14 @@ function carregarSlot(data = {}) {
     avancado.carregar(data.advanced);
     tutorialWalk = 0; tutorialRun = 0;
     mapOwned=data.mapOwned===true;
-    balance = inteiro(data.balance); sensacao.reset(balance);animacoes.reset(); treats = inteiro(data.treats);
+    balance = inteiro(data.balance); imersao.reset(balance); sensacao.reset(balance);animacoes.reset(); treats = inteiro(data.treats);
     kit = data.kit === true; ball = data.ball === true; completed = inteiro(data.completed); autoTreat = data.autoTreat !== false;
     mission = null;
     if (data.mission && Number.isInteger(data.mission.dog) && pets[data.mission.dog]
         && Number.isInteger(data.mission.spot) && toySpots[data.mission.spot]
         && ['search','return'].includes(data.mission.stage)) mission = { ...data.mission };
     treinamento.carregar(data.training);
-    companheiros.carregar(data.companions);vidaCanina.carregar(data.accessories); npcVila.load(data.village);
+    companheiros.carregar(data.companions);vidaCanina.carregar(data.accessories); npcVila.load(data.village);vidaVale.reset();
     pets.forEach((d,i) => { Object.assign(d, origensCaes[i]); delete d.happy; d.walk=false; });
     vida.limpar([...pets, treinamento.cao]);
     caesCasa.reset();
@@ -1307,7 +1333,7 @@ function carregarSlot(data = {}) {
     moradia.visit(regiaoAtual);
     const seguro = regiao().spawn;
     const ponto = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) && valid(pos.x,pos.y) ? pos : seguro;
-    Object.assign(p, { x:ponto.x, y:ponto.y, dir:[0,1,2,3].includes(pos?.dir)?pos.dir:0, walk:false,run:false,walkTime:0 });
+    Object.assign(p, { x:ponto.x, y:ponto.y, dir:[0,1,2,3].includes(pos?.dir)?pos.dir:0, walk:false,run:false,walkTime:0,stride:0 });
     reposicionarCompanheiro();
     camera.acompanhar(p,W,H,0,true);
     last = null; ultimoQuadro = null; lastAutosave = clock;
@@ -1325,10 +1351,10 @@ function bloquearMenu(estado) {
     sons.pausar(estado);
     if (estado) { avancado.setPhoto(false); avancado.setDebug(false); }
 }
-$('dogsButton').onclick=()=>{if(!sonoCasa.ativo()&&!transicao&&$('shop').hidden&&!interfaceDV.blocked()&&!interacoes.bloqueado()&&!treinamento.ativo())interfaceDV.dogsMenu();};
-$('pauseButton').onclick=()=>{if(!sonoCasa.ativo()&&!transicao && $('shop').hidden && !interfaceDV.blocked()) interfaceDV.pause();};
-$('journalButton').onclick=()=>{if(!sonoCasa.ativo()&&!transicao && $('shop').hidden && !interfaceDV.blocked() && !interacoes.bloqueado()) interfaceDV.journal();};
-$('bagButton').onclick=()=>{if(!sonoCasa.ativo()&&!transicao && $('shop').hidden && !interfaceDV.blocked() && !interacoes.bloqueado()) interfaceDV.inventory();};
+$('dogsButton').onclick=()=>{if(!sonoCasa.ativo()&&!avancado.locked()&&!transicao&&$('shop').hidden&&!interfaceDV.blocked()&&!interacoes.bloqueado()&&!treinamento.ativo())interfaceDV.dogsMenu();};
+$('pauseButton').onclick=()=>{if(!sonoCasa.ativo()&&!avancado.locked()&&!transicao && $('shop').hidden && !interfaceDV.blocked()) interfaceDV.pause();};
+$('journalButton').onclick=()=>{if(!sonoCasa.ativo()&&!avancado.locked()&&!transicao && $('shop').hidden && !interfaceDV.blocked() && !interacoes.bloqueado()) interfaceDV.journal();};
+$('bagButton').onclick=()=>{if(!sonoCasa.ativo()&&!avancado.locked()&&!transicao && $('shop').hidden && !interfaceDV.blocked() && !interacoes.bloqueado()) interfaceDV.inventory();};
 addEventListener('pagehide',()=>{if(interfaceDV.active()&&!transicao) save();});
 document.addEventListener('visibilitychange',()=>{
     keys.clear(); last=null; ultimoQuadro=null;
@@ -1339,16 +1365,20 @@ avancado.init({canvas:C,player:p,clear:()=>keys.clear(),command:cmd=>{
     if(interfaceDV.blocked()||!$('shop').hidden||interacoes.bloqueado()||transicao||treinamento.ativo())return;
     if(cmd==='time')clima.avancar();
     if(cmd==='rain')clima.alternarChuva();
+    if(cmd==='season'){clima.proximaEstacao();ambiente.limpar();polimento.limpar();save();}
     if(cmd==='teleport'){
         const ids=Object.keys(regioes);const destino=ids[(ids.indexOf(regiaoAtual)+1)%ids.length];
         if(!imagensRegioes[destino].naturalWidth)return;
-        fetchState=null;vidaCanina.cancelar();regiaoAtual=destino;moradia.visit(destino);Object.assign(p,{...regioes[destino].spawn,walk:false,run:false,walkTime:0});
+        fetchState=null;vidaCanina.cancelar();regiaoAtual=destino;moradia.visit(destino);Object.assign(p,{...regioes[destino].spawn,walk:false,run:false,walkTime:0,stride:0});
         avancado.cancelAnimation();keys.clear();effects=[];ambiente.limpar();clima.limpar();reposicionarCompanheiro();
         $('status').textContent='Modo desenvolvedor · '+regiao().nome;
         camera.acompanhar(p,W,H,0,true);save();
     }
 }});
 florestamento.iniciar();
+mundo262.iniciarVegetacao();
+natureza2853.iniciar();
+estacoes.preparar();
 interfaceDV.init({load:carregarSlot, snapshot, settings:aplicarOpcoes, pause:bloquearMenu,
     clear:()=>keys.clear(), focus:()=>C.focus({preventScroll:true}),
     dogAction,
@@ -1361,3 +1391,6 @@ interfaceDV.init({load:carregarSlot, snapshot, settings:aplicarOpcoes, pause:blo
     claimDaily: id=>{const reward=tecnicos.claim(id);if(reward){balance+=reward;avancado.record('daily','Recompensa diária',reward);tecnicos.complete('Recompensa diária','+'+reward+' moedas');save();}return reward;},
     refreshHints: updateJournal});
 requestAnimationFrame(frame);
+
+// Carrega recursos essenciais antes de liberar a tela inicial.
+imersao.loading([...Object.values(imagensRegioes), ...player.flat(), ...runningPlayer.flat(), ...dogs.flat(2), ...npcVila.resources(),...natureza2853.resources(),...estacoes.recursosMapas()]);

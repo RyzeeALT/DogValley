@@ -1,6 +1,6 @@
 // Relógio do mundo, chuva, poças visuais e pegadas. Sem dependência da hora real.
 const clima = (() => {
-    let minutos = 8 * 60;
+    let minutos = 8 * 60, dia = 1, acumuloNeve = 0;
     let tempo = 0, chuva = false, intensidade = 0, proximaMudanca = 70;
     let ultimaPegada = 0, lado = 1;
     const pegadas = [];
@@ -21,20 +21,29 @@ const clima = (() => {
     }
     function atualizar(dt) {
         tempo += dt;
-        minutos = (minutos + dt * 1.2) % 1440; // 20 minutos reais = 1 dia de jogo.
+        passarMinutos(dt * 1.2); // 20 minutos reais = 1 dia de jogo.
         if (tempo >= proximaMudanca) {
             chuva = !chuva;
             proximaMudanca = tempo + (chuva ? 25 + Math.random() * 20 : 65 + Math.random() * 40);
         }
         intensidade += ((chuva ? 1 : 0) - intensidade) * (1 - Math.exp(-1.6 * dt));
+        acumuloNeve = nevando() ? limitar(acumuloNeve + dt * (neveIntensidade() > .08 ? neveIntensidade()/32 : -1/180),0,1) : 0;
 
     }
     function alternarChuva() { chuva = !chuva; proximaMudanca = tempo + (chuva ? 35 : 80); return chuva; }
-    function dormir(){minutos=480;}
-    function avancar() { minutos = (minutos + 360) % 1440; }
+    const nomes=['primavera','verao','outono','inverno'];
+    const nomesExibicao=['Primavera','Verão','Outono','Inverno'];
+    function passarMinutos(delta){const total=minutos+delta;dia+=Math.floor(total/1440);minutos=total%1440;}
+    function estacao(){return nomes[Math.floor((dia-1)/28)%4];}
+    function calendario(){return {dia,ano:1+Math.floor((dia-1)/112),diaEstacao:(dia-1)%28+1,estacao:estacao(),nome:nomesExibicao[Math.floor((dia-1)/28)%4]};}
+    function dormir(){dia++;minutos=480;}
+    function avancar() { passarMinutos(360); }
+    function proximaEstacao(){dia+=28-(dia-1)%28;minutos=480;acumuloNeve=0;limpar();}
+    function nevando(){return estacao()==='inverno';}
+    function neveIntensidade(){return nevando()?intensidade:0;}
     function hora() { return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(Math.floor(minutos % 60)).padStart(2, '0')}`; }
     function rastros(ctx, p, estrada, t, id) {
-        if (p.walk && (estrada(p.x, p.y) || polimento.poco(p.x,p.y,id)) && t - ultimaPegada > (p.run ? 95 : 165)) {
+        if (p.walk && ((nevando() && id!=='casa' && !regioes[id].agua(p.x,p.y)) || estrada(p.x, p.y) || polimento.poco(p.x,p.y,id)) && t - ultimaPegada > (p.run ? 95 : 165)) {
             lado *= -1;
             const lateral = p.dir === 0 || p.dir === 3;
             pegadas.push({ x: p.x + (lateral ? lado * 9 : 0), y: p.y + (lateral ? 0 : lado * 6), dir: p.dir, t, wet:polimento.poco(p.x,p.y,id) });
@@ -43,7 +52,7 @@ const clima = (() => {
         while (pegadas.length && (t - pegadas[0].t > 3800 || pegadas.length > 36)) pegadas.shift();
         ctx.save();
         for (const f of pegadas) {
-            ctx.fillStyle=f.wet?'#9db9c0':'#976541';
+            ctx.fillStyle=nevando()&&id!=='casa'?'#829eaf':f.wet?'#9db9c0':'#976541';
             ctx.globalAlpha = .37 * Math.max(0, 1 - (t - f.t) / 3800) * (1 - intensidade * .65);
             const x = Math.round(f.x / 3) * 3, y = Math.round(f.y / 3) * 3;
             const vertical = f.dir === 0 || f.dir === 3;
@@ -53,6 +62,7 @@ const clima = (() => {
         ctx.restore();
     }
     function atualizarChuva(dt, w, h, regiao, abrigado) {
+        if(nevando()){gotas.length=0;impactos.length=0;acumulador=0;return;}
         acumulador += dt * intensidade * 170;
         while (acumulador >= 1) {
             acumulador -= 1;
@@ -125,12 +135,14 @@ const clima = (() => {
         ctx.font = '12px DogValleyPixel, monospace'; ctx.fillText(`N: som ${somAtivo ? 'ON' : 'OFF'}`, x + 71, y + 34); ctx.restore();
     }
     function limpar() { pegadas.length = 0; gotas.length = 0; impactos.length = 0; acumulador = 0; ultimaPegada = 0; }
-    function dados() { return { minutos, chuva, intensidade }; }
+    function dados() { return { minutos, dia, chuva, intensidade, acumuloNeve }; }
     function carregar(dados = {}) {
         minutos = Number.isFinite(dados?.minutos) ? ((dados.minutos % 1440) + 1440) % 1440 : 480;
+        dia = Number.isSafeInteger(dados?.dia) ? limitar(dados.dia,1,1000000000) : 1;
         chuva = dados?.chuva === true;
         intensidade = Number.isFinite(dados?.intensidade) ? limitar(dados.intensidade,0,1) : 0;
+        acumuloNeve=nevando()?limitar(Number(dados?.acumuloNeve)||0,0,1):0;
         tempo=0; proximaMudanca=chuva?35:70; limpar();
     }
-    return { dados, carregar, dormir, atualizar, noite, sol, intensidade: () => intensidade, alternarChuva, avancar, hora, rastros, atualizarChuva, desenharImpactos, desenharChuva, hud, limpar };
+    return { dados, carregar, dormir, atualizar, estacao, calendario, proximaEstacao, nevando, neveIntensidade, acumuloNeve:()=>acumuloNeve, noite, sol, intensidade: () => intensidade, alternarChuva, avancar, hora, rastros, atualizarChuva, desenharImpactos, desenharChuva, hud, limpar };
 })();

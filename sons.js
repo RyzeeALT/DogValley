@@ -1,13 +1,55 @@
-// Áudio procedural Web Audio: nenhuma biblioteca ou arquivo externo.
+// Trilhas locais OGG e efeitos sintetizados com Web Audio.
 // O navegador só libera áudio após uma interação real do jogador.
 const sons = (() => {
     let ac = null, master = null, agua = null, chuva = null, ligado = true;
     let musicaGain = null, efeitosGain = null, pausado = true;
     let volumes = {volume:70,music:65,effects:80};
+    const musicFiles = ['title','vila','campoSul','residencial','bosque','pradaria','cachoeira','casa'];
+    const tracks = new Map();
+    let requested='title', currentMusic=null, unlocked=false, trackError=false, fadeId=0;
+    const musicVolume=()=>ligado&&!document.hidden ? .62*volumes.volume/100*volumes.music/100*(pausado&&requested!=='title'?.65:1):0;
+    function getTrack(id){
+        if(!tracks.has(id)){
+            const a=new Audio(`assets/imersao/music_${id}.ogg`);a.loop=true;a.preload='none';a.volume=0;
+            a.addEventListener('error',()=>{if(currentMusic===a){trackError=true;aplicar();}});tracks.set(id,a);
+        }
+        return tracks.get(id);
+    }
+    function switchMusic(id){
+        if(!musicFiles.includes(id))id='vila';requested=id;
+        if(!unlocked)return;
+        const next=getTrack(id);
+        if(currentMusic===next&&!next.paused)return;
+        currentMusic=next;trackError=false;
+        if(ac)musicaGain?.gain.setTargetAtTime(0,ac.currentTime,.06);
+        const token=++fadeId;
+        if(document.hidden||!ligado){for(const a of tracks.values())a.pause();return;}
+        next.play().catch(()=>{if(token===fadeId){trackError=true;aplicar();}});
+        const start=performance.now(), initial=new Map([...tracks.values()].map(a=>[a,a.volume]));
+        function fade(now){
+            if(token!==fadeId)return;
+            const f=Math.min(1,(now-start)/600);
+            for(const a of tracks.values()){
+                const goal=a===next?musicVolume():0;
+                a.volume=Math.max(0,Math.min(1,(initial.get(a)||0)*(1-f)+goal*f));
+                if(f===1&&a!==next)a.pause();
+            }
+            if(f<1)requestAnimationFrame(fade);
+        }
+        requestAnimationFrame(fade);
+    }
+    function screen(id){switchMusic(id);}
+    document.addEventListener('visibilitychange',()=>{
+        if(document.hidden){fadeId++;for(const a of tracks.values())a.pause();}
+        else if(unlocked)switchMusic(requested);
+    });
     function aplicar() {
+        if(currentMusic)currentMusic.volume=musicVolume();
+        if(!ligado){fadeId++;for(const a of tracks.values())a.pause();}
+
         if (!ac || !master) return;
         master.gain.setTargetAtTime(ligado ? .65 * volumes.volume/100 : 0,ac.currentTime,.06);
-        musicaGain?.gain.setTargetAtTime(pausado?0:volumes.music/100,ac.currentTime,.06);
+        musicaGain?.gain.setTargetAtTime(pausado||!trackError?0:volumes.music/100,ac.currentTime,.06);
         efeitosGain?.gain.setTargetAtTime(volumes.effects/100,ac.currentTime,.06);
     }
     function configurar(v) { volumes={...volumes,...v}; aplicar(); }
@@ -28,6 +70,7 @@ const sons = (() => {
         return volume;
     }
     function iniciar() {
+        unlocked=true; if(ligado)switchMusic(requested);
         try {
             if (!ac) {
                 const Audio = window.AudioContext || window.webkitAudioContext;
@@ -50,11 +93,13 @@ const sons = (() => {
         return ligado;
     }
     function passo(superficie, corrida) {
-        const fonte = ac.createBufferSource(); fonte.buffer = ruido(.13);
-        const filtro = ac.createBiquadFilter(); filtro.type = superficie==='madeira'?'bandpass':'lowpass'; filtro.frequency.value = {madeira:1250,terra:780,grama:420,agua:2100}[superficie] || 420;
+        const dur=superficie==='neve'?.22:superficie==='grama'?.16:.13;
+        const fonte = ac.createBufferSource(); fonte.buffer = ruido(dur);
+        const filtro = ac.createBiquadFilter(); filtro.type = ['madeira','neve'].includes(superficie)?'bandpass':'lowpass'; filtro.frequency.value = {madeira:1250,terra:780,grama:550,agua:2100,neve:2050}[superficie] || 420; filtro.Q.value=superficie==='neve'?.8:superficie==='madeira'?1.8:.6;
         const v = ac.createGain(), t = ac.currentTime;
-        v.gain.setValueAtTime(corrida ? .15 : .085, t); v.gain.exponentialRampToValueAtTime(.001, t + .10);
-        fonte.connect(filtro); filtro.connect(v); v.connect(efeitosGain); fonte.start(); fonte.stop(t + .13);
+        v.gain.setValueAtTime(corrida ? .15 : .085, t); if(superficie==='neve'){v.gain.exponentialRampToValueAtTime(.018,t+.045);v.gain.linearRampToValueAtTime(.07,t+.075);}v.gain.exponentialRampToValueAtTime(.001, t + dur-.02);
+        fonte.connect(filtro); filtro.connect(v); v.connect(efeitosGain); fonte.start(); fonte.stop(t + dur);
+        if(superficie==='madeira'){const o=ac.createOscillator(),q=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(155,t);o.frequency.exponentialRampToValueAtTime(85,t+.07);q.gain.setValueAtTime(.055,t);q.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(q).connect(efeitosGain);o.start(t);o.stop(t+.1);}
     }
     function passaro() {
         const t = ac.currentTime;
@@ -101,21 +146,22 @@ const sons = (() => {
         fonte.connect(filtro);filtro.connect(v);v.connect(exterior||master);fonte.start();fonte.stop(t+2.6);
     }
     function atualizar(p, id, estrada, t, molhado, noite, dentro) {
+        if(requested!==id)switchMusic(id);
         if (!ac || !master || !agua || !chuva || !ligado || ac.state !== 'running') return;
         exterior.frequency.setTargetAtTime(dentro?420:5000,ac.currentTime,.15);
         volumeExterior.gain.setTargetAtTime(dentro?.40:1,ac.currentTime,.2);
-        musica(molhado,noite,id);
+        if(trackError)musica(molhado,noite,id);
         const dist = id === 'vila' ? Math.abs(1045 - p.y) : id==='campoSul' ? Math.min(Math.abs(p.y - 38), Math.hypot(p.x - 370, p.y - 675)) : id==='pradaria'?Math.hypot(p.x-1090,p.y-780):id==='cachoeira'?Math.hypot(p.x-cachoeira.fonte.x,p.y-cachoeira.fonte.y)*.57:Infinity;
         agua.gain.setTargetAtTime(dentro ? 0 : .065 * Math.max(0, 1 - dist / 380), ac.currentTime, .2);
         chuva.gain.setTargetAtTime(molhado * (dentro ? .025 : .10), ac.currentTime, .2);
         if (p.walk && t - ultimoPasso > (p.run ? 135 : 240)) { const ponte = Math.abs(p.x-724)<67 && (id==='vila'?p.y>950:id==='campoSul'&&p.y<125);
-            const superficie = dentro || ponte || (id==='pradaria' && deckNilo.piso(p.x,p.y)) || (id==='cachoeira' && cachoeira.tabuleiro(p.x,p.y)) ? 'madeira' : polimento.poco(p.x,p.y,id) ? 'agua' : estrada(p.x,p.y)?'terra':'grama';
+            const superficie = dentro || ponte || (id==='pradaria' && deckNilo.piso(p.x,p.y)) || (id==='cachoeira' && cachoeira.tabuleiro(p.x,p.y)) ? 'madeira' : clima.nevando()&&(!estrada(p.x,p.y)||clima.acumuloNeve()>.45) ? 'neve' : polimento.poco(p.x,p.y,id) ? 'agua' : estrada(p.x,p.y)?'terra':'grama';
             passo(superficie, p.run); ultimoPasso = t; }
         if (!dentro && noite < .6 && molhado < .2 && t > proximoPassaro) { passaro(); proximoPassaro = t + 4000 + Math.random() * 7000; }
     }
     function efeito(tipo){
         if(!ac||!ligado||ac.state!=='running'||!efeitosGain)return;
-        const patterns={pick:[67,76],menu:[74],coin:[76,81,88],happy:[72,76,79],eat:[58,55],sniff:[64,66,64],dig:[47,45,43],throw:[68,80],door:[48,52],complete:[67,72,76,79]};
+        const patterns={pick:[67,76],menu:[74],coin:[76,81,88],happy:[72,76,79],eat:[58,55],sniff:[64,66,64],dig:[47,45,43],throw:[68,80],door:[48,52],complete:[67,72,76,79],equip:[72,79,84],unequip:[79,72],buy:[72,76,84],sell:[67,72,79,84],travel:[60,67]};
         const notes=patterns[tipo]||patterns.menu, now=ac.currentTime;
         for(let i=0;i<notes.length;i++){const start=now+i*.072,o=ac.createOscillator(),gain=ac.createGain();o.type=tipo==='dig'?'triangle':'sine';o.frequency.value=440*2**((notes[i]-69)/12);gain.gain.setValueAtTime(.001,start);gain.gain.linearRampToValueAtTime(.065,start+.015);gain.gain.exponentialRampToValueAtTime(.001,start+.13);o.connect(gain);gain.connect(efeitosGain);o.start(start);o.stop(start+.15);}
     }
@@ -133,5 +179,5 @@ const sons = (() => {
         oscillator.start(now);
         oscillator.stop(now + .039);
     }
-    return { fala, iniciar, configurar, pausar, alternar, atualizar, trovao, efeito, ativo: () => ligado };
+    return { screen, fala, iniciar, configurar, pausar, alternar, atualizar, trovao, efeito, ativo: () => ligado };
 })();

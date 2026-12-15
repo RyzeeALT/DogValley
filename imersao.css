@@ -1,0 +1,23 @@
+/* A identidade visual da v0.27.6 permanece; apenas animações e feedback. */
+body, canvas { cursor:url('assets/imersao/cursor.png') 1 1,auto; }
+button:not(:disabled), a, select, input[type=range], input[type=checkbox], summary {cursor:url('assets/imersao/cursor-active.png') 1 1,pointer;}
+button:disabled{cursor:default;}
+#loadingVale {position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#263b32 url('assets/map.png') center / cover no-repeat;isolation:isolate;padding:20px;}
+#loadingVale::before{content:'';position:absolute;inset:0;background:#192a24dc;z-index:-1;}
+.loading-card{width:min(420px,100%);display:grid;justify-items:center;gap:16px;padding:28px 20px;border:20px solid transparent;border-image:url('assets/ui/retro/frame.png') 30 fill / 20px stretch;background:#ffd49a;color:#51331e;text-align:center;box-shadow:5px 5px #1a151280;}
+.loading-logo{width:min(100%,276px);image-rendering:pixelated;}
+.loading-paws{display:flex;gap:12px;}.loading-paws img{width:27px;height:27px;image-rendering:pixelated;animation:load-paw .9s infinite alternate steps(3);}.loading-paws img:nth-child(2){animation-delay:.18s}.loading-paws img:nth-child(3){animation-delay:.36s}
+@keyframes load-paw{from{opacity:.4;transform:translateY(0)}to{opacity:1;transform:translateY(-5px)}}
+#loadingLabel{margin:0;font-size:16px;}#loadingProgress{appearance:none;width:100%;height:17px;border:2px solid #805025;background:#b87943;}#loadingProgress::-webkit-progress-bar{background:#b87943}#loadingProgress::-webkit-progress-value{background:#7caa4a;box-shadow:inset 0 3px #bbd780}#loadingProgress::-moz-progress-bar{background:#7caa4a;}
+#exchangeVale{position:fixed;right:clamp(8px,2vw,24px);bottom:clamp(60px,12vh,120px);z-index:48;display:flex;align-items:center;gap:10px;max-width:250px;padding:7px 12px;background:#ffdfa8;color:#55301c;border:12px solid transparent;border-image:url('assets/ui/retro/frame.png') 30 / 12px stretch;box-shadow:3px 3px #25190e66;pointer-events:none;}
+#exchangeVale img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated;}#exchangeVale strong,#exchangeVale span{display:block;}#exchangeVale strong{font-size:17px;}#exchangeVale span{font-size:12px;}#exchangeVale[data-kind=receive] strong{color:#47732f;}#exchangeVale[data-kind=pay] strong{color:#a34a29;}
+#uiPanel .dog-portrait{position:relative;overflow:hidden;display:grid;place-items:center;}
+#equippedDogPortrait{display:block;width:100%;height:100%;max-width:110px;max-height:110px;object-fit:contain;image-rendering:pixelated;}
+.equip-flying{position:absolute;left:calc(50% - 17px);top:calc(50% - 17px);width:34px!important;height:34px!important;object-fit:contain;pointer-events:none;z-index:2;image-rendering:pixelated;}
+.equip-shine{animation:equip-shine .35s steps(3);}@keyframes equip-shine{0%,100%{filter:none}45%{filter:brightness(1.3)}}
+#dialoguePortrait{object-fit:contain;image-rendering:pixelated;}
+/* Discrete transition: display changes only after the fade ends. No invisible click blockers. */
+#uiOverlay,#shop{opacity:1;transition:opacity 160ms ease,display 160ms allow-discrete;}
+#uiOverlay[hidden],#shop[hidden]{opacity:0;pointer-events:none;}
+@starting-style{#uiOverlay:not([hidden]),#shop:not([hidden]){opacity:0;}}
+@media(prefers-reduced-motion:reduce){#uiOverlay,#shop{transition:none}.loading-paws img,.equip-shine{animation:none}}

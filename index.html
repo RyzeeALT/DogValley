@@ -5,21 +5,31 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>DogValley</title>
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="interface.css?v=265">
+    <link rel="stylesheet" href="interface.css?v=275">
     <link rel="stylesheet" href="avancado.css">
     <link rel="stylesheet" href="companheiros.css">
     <link rel="stylesheet" href="fonte-pixel.css">
     <link rel="stylesheet" href="vida-canina.css">
     <link rel="stylesheet" href="historia.css">
     <link rel="stylesheet" href="conversa.css?v=268">
-    <link rel="stylesheet" href="menus-do-vale.css">
+    <link rel="stylesheet" href="menus-do-vale.css?v=275">
+    <link rel="stylesheet" href="estacoes.css?v=271">
+    <link rel="stylesheet" href="retro-ui.css?v=276">
+    <link rel="stylesheet" href="imersao.css?v=277">
 </head>
 <body>
+    <div id="loadingVale" role="status" aria-live="polite">
+        <section class="loading-card"><img class="loading-logo" src="assets/ui/logo.png" alt="DogValley">
+        <div class="loading-paws" aria-hidden="true"><img src="assets/ui/retro/paw.png" alt=""><img src="assets/ui/retro/paw.png" alt=""><img src="assets/ui/retro/paw.png" alt=""></div>
+        <p id="loadingLabel">Preparando o vale...</p><progress id="loadingProgress" max="100" value="0"></progress></section>
+    </div>
+    <div id="exchangeVale" hidden aria-live="polite"></div>
     <div class="wallet" aria-label="Carteira">
         <img id="coinIcon" src="assets/coin_0_0.png" alt="Moedas">
         <span id="balance">0</span>
     </div>
 
+    <div id="seasonHud" class="season-hud" aria-label="Calendário do vale"></div>
     <!-- Mapa e janela da loja -->
     <main>
         <canvas id="game" width="1448" height="1086" aria-label="Mapa interativo DogValley"></canvas>
@@ -77,7 +87,7 @@
     <section id="debugTools" hidden aria-label="Ferramentas de desenvolvimento">
         <strong>DOGVALLEY / DEBUG</strong><button id="debugClose" aria-label="Fechar">×</button>
         <div id="debugStats"></div><label><input id="debugCollisions" type="checkbox"> Exibir colisões</label>
-        <div><button data-debug="time">+6 horas</button><button data-debug="rain">Chuva</button><button data-debug="teleport">Trocar região</button></div>
+        <div><button data-debug="time">+6 horas</button><button data-debug="rain">Chuva / neve</button><button data-debug="season">Próxima estação</button><button data-debug="teleport">Trocar região</button></div>
         <small>F2 / Esc · Sem alterar moedas ou conquistas.</small>
     </section>
     <section id="photoTools" hidden aria-label="Modo fotografia"><button id="photoCapture">Salvar foto</button><button id="photoExit">Sair (Esc)</button></section>
@@ -95,14 +105,14 @@
         <section id="uiPanel" class="dv-panel" role="dialog" aria-modal="true" aria-labelledby="uiTitle"></section>
     </div>
     <script src="pixel-glyphs.js"></script>
-    <script src="atlas-figurino.js"></script>
-    <script src="figurino.js"></script>
-    <script src="tecnicos.js?v=267"></script>
-    <script src="interface.js?v=267"></script>
-    <script src="ambiente.js"></script>
-    <script src="iluminacao.js?v=265"></script>
+    <script src="atlas-figurino.js?v=2710"></script>
+    <script src="figurino.js?v=2710"></script>
+    <script src="tecnicos.js?v=274"></script>
+    <script src="interface.js?v=277"></script>
+    <script src="ambiente.js?v=2854"></script>
+    <script src="iluminacao.js?v=274"></script>
     <script src="deck-nilo.js"></script>
-    <script src="cachoeira.js?v=269"></script>
+    <script src="cachoeira.js?v=271"></script>
     <script src="achados.js?v=269"></script>
     <script src="regioes.js?v=269"></script>
     <script src="props.js?v=268"></script>
@@ -110,28 +120,34 @@
     <script src="treinamento.js"></script>
     <script src="agua.js"></script>
     <script src="interacoes.js?v=269"></script>
-    <script src="vegetacao.js?v=269"></script>
-    <script src="vida.js"></script>
-    <script src="clima.js?v=262"></script>
-    <script src="sons.js?v=269"></script>
-    <script src="loja_cenario.js"></script>
+    <script src="vegetacao.js?v=2854"></script>
+    <script src="acessorios-caes.js?v=274"></script>
+    <script src="neve-caes.js?v=274"></script>
+    <script src="vida.js?v=28"></script>
+    <script src="clima.js?v=274"></script>
+    <script src="sons.js?v=277"></script>
+    <script src="loja_cenario.js?v=282"></script>
     <script src="polimento.js"></script>
-    <script src="avancado.js?v=268"></script>
+    <script src="avancado.js?v=277"></script>
     <script src="reflexos.js"></script>
     <script src="caes-dados.js"></script>
-    <script src="companheiros.js"></script>
-    <script src="vida-canina.js"></script>
+    <script src="companheiros.js?v=274"></script>
+    <script src="vida-canina.js?v=273"></script>
     <script src="historia.js"></script>
-    <script src="moradia.js?v=267"></script>
+    <script src="moradia.js?v=279"></script>
     <script src="casa-visual.js?v=268"></script>
-    <script src="animacoes.js"></script>
-    <script src="sensacao.js"></script>
-    <script src="feira.js"></script>
-    <script src="npcs.js?v=265"></script>
-    <script src="mundo262.js?v=269"></script>
-    <script src="cachorros-casa.js?v=262"></script>
-    <script src="florestamento.js"></script>
+    <script src="animacoes.js?v=28"></script>
+    <script src="sensacao.js?v=277"></script>
+    <script src="feira.js?v=28"></script>
+    <script src="npcs.js?v=283"></script>
+    <script src="mundo262.js?v=2854"></script>
+    <script src="cachorros-casa.js?v=273"></script>
+    <script src="florestamento.js?v=284"></script>
     <script src="sono-casa.js"></script>
-    <script src="game.js?v=269"></script>
+    <script src="estacoes.js?v=2854"></script>
+    <script src="imersao.js?v=28"></script>
+    <script src="vida-vale.js?v=28"></script>
+    <script src="natureza2853.js?v=2854"></script>
+    <script src="game.js?v=2854"></script>
 </body>
 </html>

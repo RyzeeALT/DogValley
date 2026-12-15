@@ -72,10 +72,10 @@ const iluminacao = (() => {
             for (const [x, y] of interior) {
                 const px = x / 4, py = y / 4;
                 const raio = 51;
-                const brilho = .20 + noite * .16 + Math.sin(tempo / 520 + x) * .018;
+                const brilho = .055 + noite * .20 + Math.sin(tempo / 520 + x) * .010;
                 const halo = luz.createRadialGradient(px, py, 0, px, py, raio);
                 halo.addColorStop(0, `rgba(255,224,140,${brilho})`);
-                halo.addColorStop(.55, 'rgba(255,184,80,.12)');
+                halo.addColorStop(.55, `rgba(255,184,80,${.025+noite*.08})`);
                 halo.addColorStop(1, 'rgba(255,184,80,0)');
                 luz.fillStyle = halo;
                 luz.fillRect(px - raio, py - raio, raio * 2, raio * 2);

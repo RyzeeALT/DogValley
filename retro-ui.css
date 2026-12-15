@@ -1,0 +1,116 @@
+/* DogValley 0.27.6 — interface de cartucho, baseada na arte aprovada. */
+:root{--r-paper:#ffd394;--r-ink:#522b18;--r-line:#a66a32;--r-dim:#ebaf69;--r-border:#763b19}
+.dv-overlay:not(.title-screen):not([data-screen=dialogue]),.modal{background:#21180c55;padding:20px}
+.dv-overlay #uiPanel:not([data-screen=title],[data-screen=paperMap],[data-screen=dialogue]),#shop .shop-panel{width:min(760px,100%);max-width:100%;max-height:calc(100dvh - 40px);border:20px solid transparent;border-image:url('assets/ui/retro/frame.png') 30 / 20px stretch;background:var(--r-paper);background-clip:padding-box;color:var(--r-ink);box-shadow:5px 6px #301b1470;scrollbar-color:#a35e27 #edb776;padding:0;overflow:auto}
+#uiPanel:not([data-screen=title],[data-screen=paperMap],[data-screen=dialogue]) .dv-head,#shop .shop-header{width:auto;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:0 6px 10px;background:transparent;border:0;box-shadow:none;color:var(--r-ink);margin:0;top:auto}
+#uiPanel:not([data-screen=title],[data-screen=paperMap],[data-screen=dialogue]) .dv-head h2,#shop .shop-header h2{display:flex;align-items:center;gap:9px;width:fit-content;max-width:100%;border:10px solid transparent;border-image:url('assets/ui/retro/plaque.png') 7 fill / 10px stretch;padding:2px 12px;color:#542715;font-size:27px;line-height:1.05;text-shadow:1px 1px #ffebad;margin:0}
+#uiPanel:not([data-screen=title],[data-screen=paperMap],[data-screen=dialogue]) .dv-head p,#shop .shop-header p{color:#78502c;font-size:14px;margin:0 5px}
+.retro-icon{display:inline-block;width:27px;height:27px;object-fit:contain;image-rendering:pixelated;flex-shrink:0;vertical-align:middle}
+#uiPanel:not([data-screen=title],[data-screen=paperMap],[data-screen=dialogue]) .dv-content,#shop .shop-body{margin:0;padding:6px;gap:12px;background:transparent;border:0;box-shadow:none}
+#uiPanel:not([data-screen=title],[data-screen=paperMap],[data-screen=dialogue]) .dv-foot{position:static;margin:8px 6px 0;padding:9px 0 0;border:0;border-top:2px solid #be8347;background:transparent;color:#694125;box-shadow:none;flex-wrap:wrap}
+#uiPanel:not([data-screen=paperMap]) button,#shop .shop-panel button{border:7px solid transparent;border-image:url('assets/ui/retro/button.png') 7 fill / 7px stretch;box-shadow:none;background:none;color:var(--r-ink);padding:5px 8px;min-height:35px;text-transform:none;letter-spacing:0;font-size:18px;text-shadow:0 1px #ffe8b5;outline-offset:2px;image-rendering:pixelated}
+#uiPanel:not([data-screen=paperMap]) button:is(.primary,[aria-pressed=true],[aria-current=page],:hover,:focus-visible):not(:disabled),#shop .shop-panel button:hover:not(:disabled){border-image-source:url('assets/ui/retro/selected.png');background:none;color:#502b16;box-shadow:none;outline:0}
+#uiPanel button:focus-visible,#shop button:focus-visible{outline:2px dashed #733b18!important}
+#uiPanel button:disabled,#shop button:disabled{opacity:.45;cursor:default}
+#uiPanel button.danger{color:#a23828}
+#uiPanel button:active:not(:disabled),#shop button:active:not(:disabled){transform:translateY(1px)}
+#uiPanel .dv-buttons button::before{display:none}
+/* A placa do título e os botões reais do menu inicial. */
+.title-screen .dv-buttons{border:15px solid transparent;border-image:url('assets/ui/retro/frame.png') 30 / 15px stretch;background:var(--r-paper);box-shadow:4px 5px #24170d99;padding:7px;gap:6px}
+.title-screen #uiPanel .dv-buttons button{padding:9px 14px;min-height:44px;color:var(--r-ink);font-size:21px}
+.dv-overlay #uiPanel[data-screen=pause]{width:min(365px,100%)}
+#uiPanel[data-screen=pause] .trail-menu{grid-template-columns:1fr;gap:5px}
+#uiPanel[data-screen=pause] button.trail-action{min-height:39px;gap:10px;font-size:18px;padding:3px 8px;grid-column:auto}
+.trail-action img{width:27px;height:27px}
+#saveNotice:empty,#dogNotice:empty{display:none}
+/* Mochila: abas, 7 x 4 espaços de verdade, inspeção na base. */
+.dv-overlay #uiPanel[data-screen=inventory]{width:min(650px,100%)}
+#uiPanel[data-screen=inventory] .dv-content{display:block}
+.inventory-book{display:grid;gap:9px;min-width:0}
+.inventory-tabs{display:flex;gap:3px;flex-wrap:wrap;align-items:end;border-bottom:3px solid #a96329;padding:0 3px}
+#uiPanel .inventory-tabs button{display:flex;align-items:center;gap:4px;padding:3px 4px;font-size:14px;min-height:34px}
+.inventory-tabs .retro-icon{width:22px;height:22px}
+#uiPanel[data-screen=inventory] .dv-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:7px;border:0;background:transparent;box-shadow:none}
+#uiPanel[data-screen=inventory] .dv-grid :is(button,.empty){aspect-ratio:1;min-height:0;padding:2px;border:6px solid transparent;border-image:url('assets/ui/retro/slot.png') 7 fill / 6px stretch;background:none;box-shadow:none;position:relative}
+#uiPanel[data-screen=inventory] .dv-grid button[aria-pressed=true]{border-image-source:url('assets/ui/retro/selected.png');outline:none}
+#uiPanel .dv-grid img{width:100%;height:100%;max-width:44px;max-height:44px}
+#uiPanel .dv-grid .qty{color:#fff8df;background:none;font-size:18px;line-height:1;right:0;bottom:0;text-shadow:-1px -1px #572a17,1px -1px #572a17,-1px 1px #572a17,1px 1px #572a17}
+#uiPanel[data-screen=inventory] .dv-details{display:flex;align-items:flex-start;gap:12px;border:2px solid #af743b;background:#ffe1ac;box-shadow:inset 0 0 0 2px #ffeac5;padding:10px;min-height:60px}
+.selected-item-art{width:64px;height:64px;object-fit:contain;image-rendering:pixelated;flex-shrink:0}.item-copy{display:grid;gap:5px;flex:1;min-width:0}
+/* Ficha dos cães, retrato grande à esquerda e lista lateral. */
+.dv-overlay #uiPanel[data-screen=dogs]{width:min(900px,100%)}
+.dog-book{display:grid;grid-template-columns:145px minmax(0,1fr);gap:10px;align-items:start}
+#uiPanel .dog-tabs{display:flex;flex-direction:column;gap:4px;min-width:0}
+#uiPanel .dog-tab{display:flex;align-items:center;width:100%;min-width:0;min-height:43px;font-size:16px;padding:2px;gap:5px}
+#uiPanel .dog-tab img{width:30px;height:30px}
+#uiPanel[data-screen=dogs] .dog-sheet{background:transparent;border:0;box-shadow:none;padding:0;gap:10px;min-width:0}
+#uiPanel[data-screen=dogs] .dog-heading{background:transparent;border:0;border-bottom:2px solid #ba7d40;padding:0 0 10px;gap:14px;align-items:center}
+.dog-portrait{width:126px;height:120px;flex-shrink:0;border:9px solid transparent;border-image:url('assets/ui/retro/plaque.png') 7 / 9px stretch;background:#94bd78 url('assets/map.png') center 78% / 360px auto;image-rendering:pixelated}
+#uiPanel .dog-heading img{width:100%;height:100%;border:0;background:transparent;padding:5px;object-fit:contain;filter:drop-shadow(2px 2px #58492f66)}
+#uiPanel .dog-heading h3{font-size:25px}
+#uiPanel .dog-info-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+#uiPanel .dog-bars{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+#uiPanel .dog-info-grid .dog-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#uiPanel .dog-actions button,#uiPanel .dog-accessories button{font-size:15px;min-height:32px;padding:2px 4px}
+#uiPanel .dog-accessories,#uiPanel .dog-event{border:2px solid #b9793d;background:#ffe0a8;padding:8px}
+#uiPanel progress{height:13px;border:2px solid #7f471e;background:#b87943;border-radius:4px;overflow:hidden}
+#uiPanel progress::-webkit-progress-bar{background:#b87943}#uiPanel progress::-webkit-progress-value{background:#80b33e;box-shadow:inset 0 3px #b4db72}#uiPanel progress::-moz-progress-bar{background:#80b33e}
+.dog-stat:nth-child(2) progress::-webkit-progress-value{background:#d6a32b}.dog-stat:nth-child(5) progress::-webkit-progress-value{background:#db6570}
+/* Diário com abas no topo e capítulos ao lado do objetivo. */
+.dv-overlay #uiPanel[data-screen=journal]{width:min(920px,100%)}
+#uiPanel[data-screen=journal] .dv-content{padding:6px}
+.journal-spread{display:block}
+.journal-index{display:flex;flex-wrap:wrap;padding:0 0 5px;gap:3px;background:none;border:0;border-bottom:3px solid #ad6c30}
+#uiPanel .journal-index button{display:flex;align-items:center;gap:3px;font-size:15px;padding:3px 4px;min-height:32px;flex:1;justify-content:center}
+#uiPanel .journal-index button[aria-current=page]::before{display:none}.journal-index .retro-icon{width:20px;height:20px}
+.journal-page{background:none;padding:12px 0 0;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.journal-page:has(.chapter-list){grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start}
+.journal-page:has(.chapter-list) .chapter-list{grid-column:1;grid-row:1/5;display:grid;gap:5px}
+.journal-page:has(.chapter-list)>:not(.chapter-list){grid-column:2}
+#uiPanel .journal-page .story-current,#uiPanel .journal-objectives{background:#ffe0a9;border:2px solid #bb7e43;padding:10px;box-shadow:none}
+#uiPanel .story-chapter,#uiPanel .tech-task{background:#ffdba0;border:1px solid #b7783d;padding:7px;box-shadow:none}
+#uiPanel .story-chapter.current{background:#ffc34f;border:2px solid #b06b23}.story-chapter>span{background:#b67936;border-color:#81451f;color:#fff1c5}
+/* Configuração e guarda-roupa com controles compactos de cartucho. */
+.dv-overlay #uiPanel[data-screen=settings]{width:min(530px,100%)}
+#uiPanel .dv-setting{background:transparent;border:0;border-bottom:1px solid #ce9357;padding:8px 0;gap:8px}
+#uiPanel .dv-setting:has(input[type=range]){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px;align-items:center}
+#uiPanel .dv-setting input[type=range]::-webkit-slider-runnable-track{background:#ae703d;border:2px solid #80461d;height:12px;box-shadow:inset 0 2px #d4a66b}
+#uiPanel .dv-setting input[type=range]::-webkit-slider-thumb{background:#ffc454;border:2px solid #90511d;box-shadow:inset 2px 2px #ffe9a6;margin-top:-6px}
+#uiPanel .dv-setting input[type=range]::-moz-range-thumb{background:#ffc454;border-color:#90511d}
+#uiPanel .dv-setting select{background:#ffe1a9;border:2px solid #a3652d;color:#542b19}
+#uiPanel .dv-setting input[type=checkbox]{accent-color:#68963c}
+#uiPanel .fitting-room{background:#e6b171;border:3px solid #99551f;color:var(--r-ink);box-shadow:none}
+#uiPanel .wardrobe-mirror{background:#8fbe87 url('assets/map.png') center 72% / 450px auto;border:3px solid #ab6b30}
+#uiPanel .wardrobe-options fieldset{background:#ffe1ac;border:2px solid #b47a3f}
+#uiPanel .dv-slot,#uiPanel .tech-control,#uiPanel .dv-stats div{background:#ffe0a8;border:2px solid #b77b3d;box-shadow:none}
+/* Loja e diálogos, sem interferir no mapa físico. */
+#shop .shop-header{flex-direction:row;align-items:center;justify-content:space-between}
+#shop .shop-header .shop-close{width:36px;height:36px;min-height:36px;padding:0;font-size:23px}
+#shop .shop-panel .product{background:#ffe0a8;border:2px solid #bd8043;box-shadow:none}
+#shop .product-art{background:#efb979;border:2px solid #b7793c;box-shadow:none}
+#shop .shop-bag,#shop .shop-wallet{background:#f4c584;border:2px solid #b77a39;box-shadow:none}
+#uiPanel[data-screen=dialogue]{border:15px solid transparent;border-image:url('assets/ui/retro/frame.png') 30 / 15px stretch;background:var(--r-paper);box-shadow:4px 4px #29190d77;padding:0}
+#uiPanel[data-screen=dialogue] .conversation-page{background:var(--r-paper);border:0;box-shadow:none}
+#uiPanel[data-screen=dialogue] .conversation-speaker{background:#eeb879;color:var(--r-ink);border:2px solid #b97838;box-shadow:none}
+#uiPanel[data-screen=dialogue] .conversation-speaker img{background:#d5b77d;border:3px solid #9c622c}
+#uiPanel[data-screen=dialogue] .conversation-reveal{min-height:26px;padding:0}
+#debugTools,#photoTools,.tech-toast,#questComplete{border:12px solid transparent;border-image:url('assets/ui/retro/frame.png') 30 / 12px stretch;background:var(--r-paper);color:var(--r-ink);box-shadow:3px 4px #29190d77}
+@media(max-width:650px){.dv-overlay:not(.title-screen):not([data-screen=dialogue]),.modal{padding:9px}.dv-overlay #uiPanel:not([data-screen=title],[data-screen=paperMap],[data-screen=dialogue]),#shop .shop-panel{border-width:13px;border-image-width:13px;max-height:calc(100dvh - 18px)}#uiPanel:not([data-screen=title],[data-screen=paperMap],[data-screen=dialogue]) .dv-head h2,#shop .shop-header h2{font-size:21px;padding:1px 5px}.inventory-tabs .retro-icon{width:18px;height:18px}#uiPanel .inventory-tabs button{font-size:12px;gap:2px;padding:1px}.dog-book{grid-template-columns:1fr}.dog-book .dog-tabs{flex-direction:row!important;flex-wrap:wrap}.dog-book .dog-tab{width:auto!important;flex:1 1 95px}.dog-portrait{width:90px;height:90px}#uiPanel .dog-info-grid .dog-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.journal-page:has(.chapter-list){grid-template-columns:1fr}.journal-page:has(.chapter-list)>:not(.chapter-list){grid-column:1}.journal-page:has(.chapter-list) .chapter-list{grid-row:auto;order:5}#uiPanel .journal-index button{font-size:13px;flex:1 1 auto}#uiPanel .journal-index .retro-icon{width:17px;height:17px}#uiPanel[data-screen=inventory] .dv-grid{gap:3px;padding:2px}#uiPanel[data-screen=inventory] .dv-grid :is(button,.empty){border-width:4px;border-image-width:4px}.selected-item-art{width:42px;height:42px}#uiPanel .dv-setting:has(input[type=range]){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 39px}#uiPanel:not([data-screen=paperMap]) button,#shop .shop-panel button{font-size:15px}}
+/* A largura das abas é determinada pelo texto, sem quebrar palavras. */
+#uiPanel .journal-index button{flex:1 0 auto;white-space:nowrap;overflow-wrap:normal;font-size:14px;gap:4px}
+#uiPanel .inventory-tabs button{white-space:nowrap;overflow-wrap:normal}
+#uiPanel[data-screen=dogs] .dog-heading .dog-portrait{background-color:#a6c982}
+@media(max-width:650px){#uiPanel .journal-index button{font-size:12px;flex:1 0 auto}}
+#uiPanel[data-screen=inventory] .dv-grid{grid-template-columns:repeat(7,minmax(0,64px));justify-content:center}
+#uiPanel[data-screen=inventory] .dv-details .item-copy button{width:fit-content;max-width:100%}
+#uiPanel .dog-view-tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid #b97a39;padding-bottom:5px}
+#uiPanel .dog-view-tabs button{display:flex;align-items:center;gap:5px;flex:1 0 auto;padding:3px;min-height:32px;font-size:15px}
+.dog-view-tabs .retro-icon{width:20px;height:20px}
+#uiPanel .dog-sheet[data-dog-view=profile] :is(.dog-actions,.dog-accessories,.dog-command-hint),#uiPanel .dog-sheet[data-dog-view=commands] :is(.dog-bars,.dog-profile-copy,.dog-event,.dog-accessories),#uiPanel .dog-sheet[data-dog-view=accessories] :is(.dog-info-grid,.dog-profile-copy,.dog-event,.dog-command-hint){display:none}
+#uiPanel .dog-heading{min-height:110px}
+body.ui-open .tech-toast{top:auto;bottom:9px;right:9px;max-width:235px}
+@media(max-width:650px){#uiPanel[data-screen=inventory] .dv-grid{grid-template-columns:repeat(7,minmax(0,1fr))}#uiPanel .dog-view-tabs button{font-size:13px}#uiPanel .dog-heading{min-height:80px}}
+#uiPanel .dog-stat:nth-child(2) progress::-webkit-progress-value{background:#e3aa30;box-shadow:inset 0 3px #ffda6d}
+#uiPanel .dog-stat:nth-child(5) progress::-webkit-progress-value{background:#d86571;box-shadow:inset 0 3px #f5a3a5}
+#uiPanel .dog-stat:nth-child(2) progress::-moz-progress-bar{background:#e3aa30}
+#uiPanel .dog-stat:nth-child(5) progress::-moz-progress-bar{background:#d86571}

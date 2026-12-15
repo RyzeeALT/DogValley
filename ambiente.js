@@ -20,7 +20,7 @@ const ambiente = (() => {
     }
     function fundo(ctx,t,dt,jogador,regiao) {
         const { lampadas, mato, estrada } = regiao;
-        if (t >= proximaFolha) {
+        if (!clima.nevando() && t >= proximaFolha) {
             criarFolha(t, regiao);
             proximaFolha = t + aleatorio(170,380);
         }
@@ -31,15 +31,15 @@ const ambiente = (() => {
         }
         ctx.globalAlpha=1;
         // Pontas de capim que oscilam em passos de pixel.
-        for (const [x,y] of mato) {
+        for (const [x,y] of []) {
             const distancia = Math.hypot(jogador.x-x,jogador.y-y);
             const contato = jogador.walk ? Math.max(0,1-distancia/64) : 0;
             const sway=Math.round(Math.sin(t/750+x)*2 + Math.sign(x-jogador.x)*contato*8);
-            pixel(ctx,x,y,3,6,'#398c39');
-            pixel(ctx,x+sway-2,y-4,3,5,'#56a944');
-            pixel(ctx,x+sway+3,y-2,3,4,'#83c94b');
+            pixel(ctx,x,y,3,6,clima.estacao()==='outono'?'#91642e':'#398c39');
+            pixel(ctx,x+sway-2,y-4,3,5,clima.estacao()==='outono'?'#b88b40':'#56a944');
+            pixel(ctx,x+sway+3,y-2,3,4,clima.estacao()==='outono'?'#d9a65b':'#83c94b');
         }
-        if (jogador.walk && t>=proximoPasso && estrada(jogador.x, jogador.y)) {
+        if (!clima.nevando() && jogador.walk && t>=proximoPasso && estrada(jogador.x, jogador.y)) {
             poeira.push({x:jogador.x+aleatorio(-9,9),y:jogador.y,inicio:t});
             if (jogador.run) {
                 poeira.push({x:jogador.x+aleatorio(-15,15),y:jogador.y+3,inicio:t});

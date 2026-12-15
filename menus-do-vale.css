@@ -284,3 +284,4 @@
 @media (max-width: 365px) {
     #uiPanel[data-screen=pause] .trail-menu { grid-template-columns: 1fr; }
 }
+

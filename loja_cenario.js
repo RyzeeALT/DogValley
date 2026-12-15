@@ -2,7 +2,7 @@
 const lojaCenario = (() => {
     const carregar = nome => {
         const imagem = new Image();
-        imagem.src = `assets/loja/${nome}.png`;
+        imagem.src = nome.startsWith("lojista") ? `assets/moradores282/${nome}.png` : `assets/loja/${nome}.png?v=2710`;
         return imagem;
     };
     const sprites = Array.from({length:4}, (_,r)=>Array.from({length:4},(_,c)=>carregar(`lojista_${r}_${c}`)));
@@ -15,9 +15,9 @@ const lojaCenario = (() => {
         // Percurso curto atrás do balcão: atendimento, arrumação e retorno.
         const s=(t/1000)%20;
         let dir=0, frame=0, trabalho=false;
-        if (s>=7 && s<8.5) { npc.x=535-25*(s-7);dir=2;frame=Math.floor(t/145)%4; }
+        if (s>=7 && s<8.5) { npc.x=535-25*(s-7);dir=2;frame=[1,2,3,0][Math.floor((s-7)*25/9)%4]; }
         else if (s>=8.5 && s<12) { npc.x=497.5;dir=3;trabalho=true; }
-        else if (s>=12 && s<13.5) { npc.x=497.5+25*(s-12);dir=1;frame=Math.floor(t/145)%4; }
+        else if (s>=12 && s<13.5) { npc.x=497.5+25*(s-12);dir=1;frame=[1,2,3,0][Math.floor((s-12)*25/9)%4]; }
         else { npc.x=535;dir=s>15 && s<17?1:0; }
         return {dir,frame,trabalho,blink:dir===0 && (t%4200)>4050};
     }
@@ -30,9 +30,9 @@ const lojaCenario = (() => {
         }
         const e=atualizar(t);
         const sprite=e.blink && piscar.naturalWidth?piscar:sprites[e.dir][e.frame];
-        if (sprite.naturalWidth && mapa.naturalWidth) {
-            const altura=npc.altura+(e.trabalho?Math.sin(t/210)*1.5:Math.sin(t/750)*.6);
-            ctx.drawImage(sprite,Math.round(npc.x-npc.largura/2),Math.round(npc.y-altura),npc.largura,altura);
+        if (npcVila.isOpen(null) && sprite.naturalWidth && mapa.naturalWidth) {
+            const altura=npc.altura;
+            npcVila.drawSprite(ctx,sprite,npc.x,npc.y);
             // Produto manipulado na bancada durante a rotina de arrumação.
             if (e.trabalho) {
                 const y=331+Math.round(Math.sin(t/280)*3);
@@ -51,7 +51,7 @@ const lojaCenario = (() => {
             ctx.restore();
         }
     }
-    function abrigado(x,y) { return x>=350 && x<=1080 && y>=35 && y<=550; }
-    function colide(x,y) { return Math.abs(x-npc.x)<29 && y>npc.y-20 && y<npc.y+8; }
+    function abrigado(x,y) { return (x>=385&&x<=1060&&y>=90&&y<=545)||(x>=570&&x<=875&&y>=30&&y<90)||(x>=340&&x<=1100&&y>=150&&y<=200); }
+    function colide(x,y) { return npcVila.isOpen(null) && Math.abs(x-npc.x)<29 && y>npc.y-20 && y<npc.y+8; }
     return {desenhar,lampadas,janelas,abrigado,colide,atualizar};
 })();

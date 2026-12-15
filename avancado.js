@@ -58,13 +58,29 @@ const avancado = (() => {
         if(coins>0)stats.earned+=coins;else stats.spent-=coins;
         stats.history.unshift({type,text,date:new Date().toISOString()});stats.history.length=Math.min(60,stats.history.length);
     }
-    function animate(type, target, t, item){animation={type,target,start:t,duration:650,item};}
+    function animate(type, target, t, item){animation={type,target,start:t,duration:type==='pick'?1380:650,item};}
     function locked(){return !!animation;}
     function cancelAnimation(){animation=null;}
     function playerPose(img,p,t,draw){
         if(!animation)return false;
         const a=Math.max(0,Math.min(1,(t-animation.start)/animation.duration));
         const bend=Math.sin(a*Math.PI);
+        if(animation.type==='pick'){
+            const item=animation.item, target=animation.target;
+            const reach=Math.max(0,Math.min(1,(a-.15)/.38));
+            const ease=reach*reach*(3-2*reach);
+            const handX=p.x+(p.dir===1?18:p.dir===2?-18:0);
+            const handY=p.y-31;
+            const x=target.x+(handX-target.x)*ease;
+            const y=target.y+(handY-target.y)*ease-Math.sin(Math.PI*reach)*10;
+            const puttingAway=Math.max(0,(a-.89)/.11);
+            const size=Math.max(2,Math.round(32*(1-puttingAway)));
+            const iy=y+puttingAway*14;
+            if(item?.naturalWidth&&p.dir===3)draw(item,x,iy,size,size);
+            draw(img,p.x,p.y,72,90);
+            if(item?.naturalWidth&&p.dir!==3)draw(item,x,iy,size,size);
+            return true;
+        }
         draw(img,p.x,p.y,72,90-Math.round(bend*13));
         if(animation.item?.naturalWidth){
             const target=animation.target;
@@ -104,6 +120,7 @@ const avancado = (() => {
             lastMap=t;const c=$a('miniCanvas'),ctx=c.getContext('2d'),w=c.width,h=c.height;
             ctx.imageSmoothingEnabled=false;ctx.fillStyle='#729b4e';ctx.fillRect(0,0,w,h);
             const img=miniImages[id];if(img.naturalWidth)ctx.drawImage(img,0,0,w,h);
+            if(id!=="casa"){ctx.save();ctx.scale(w/1448,h/1086);estacoes.mapa(ctx,id);ctx.restore();}
             if(id==='casa')casaVisual.minimapa(ctx,w,h);
             const sx=w/1448,sy=h/1086;
             const dot=(x,y,color,size)=>{ctx.fillStyle='#35291d';ctx.fillRect(Math.round(x*sx-size/2)-1,Math.round(y*sy-size/2)-1,size+2,size+2);ctx.fillStyle=color;ctx.fillRect(Math.round(x*sx-size/2),Math.round(y*sy-size/2),size,size);};

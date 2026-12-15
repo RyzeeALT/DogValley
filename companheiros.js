@@ -28,11 +28,11 @@ const companheiros = (() => {
         return { caes, ativo, favorito:Number.isInteger(raw?.favorito)&&caes[raw.favorito]?.adotado?raw.favorito:null };
     }
     let data = clean(), trilha = [], caminho = [], espera = 0, ultimoAlvo = null;
-    let passos = 0, descanso = false, molhado = 0, sacudir = 0, intervaloSacudir = 0;
+    let passos = 0, descanso = false, molhado = 0, sacudir = 0, intervaloSacudir = 0, inverno = false;
     let seguindo = false, destinoFixo = null, ultimaPosicao = null;
     const DISTANCIA_PARAR = 90;
     const DISTANCIA_RETOMAR = 116;
-    function carregar(raw) { data = clean(raw); molhado = sacudir = intervaloSacudir = 0; reiniciarCaminho(); }
+    function carregar(raw) { data = clean(raw); molhado = sacudir = intervaloSacudir = 0; inverno=false; reiniciarCaminho(); }
     const snapshot = () => clean(data);
     const ativo = () => data.ativo;
     const perfil = i => data.caes[i];
@@ -70,8 +70,9 @@ const companheiros = (() => {
         if (Number.isFinite(delta.amizade)) amizade(i, delta.amizade);
         return true;
     }
-    function tick(dt, jogador, chuva, sentado, abrigado) {
-        molhado = clamp(molhado + dt * (chuva > .25 && !abrigado ? chuva / 7 : -1 / 18), 0, 1);
+    function tick(dt, jogador, chuva, sentado, abrigado, frio=false) {
+        if(inverno!==frio){molhado=0;sacudir=0;intervaloSacudir=0;inverno=frio;}
+        molhado = clamp(molhado + dt * (chuva > .18 && !abrigado ? chuva / (inverno?5:7) : -1 / (inverno?14:18)), 0, 1);
         sacudir = Math.max(0, sacudir - dt); intervaloSacudir = Math.max(0, intervaloSacudir - dt);
         if (molhado > .45 && intervaloSacudir === 0) { sacudir = .65; intervaloSacudir = 12; molhado *= .55; }
         data.caes.forEach((d, i) => {
@@ -79,7 +80,7 @@ const companheiros = (() => {
             if (!d.adotado || i !== data.ativo) return;
             d.saciedade = clamp(d.saciedade - dt * .035);
             d.energia = clamp(d.energia + dt * (sentado ? .65 : jogador.run ? -.22 : jogador.walk ? -.075 : .16));
-            d.higiene = clamp(d.higiene - dt * (chuva > .3 && !abrigado ? .12 : jogador.walk ? .022 : .005));
+            d.higiene = clamp(d.higiene - dt * (chuva > .3 && !abrigado && !inverno ? .12 : jogador.walk ? .022 : .005));
             d.felicidade = clamp(d.felicidade - dt * (d.saciedade < 25 ? .07 : .012));
         });
     }
@@ -188,11 +189,11 @@ const companheiros = (() => {
         cao.walk = n > .05;
         if (cao.walk) passos += dt * 1000;
     }
-    const sits = [0, 1, 2, 3, 4].map(i => { const img = new Image(); img.src = `assets/dog_rest/sit_${i}.png`; return img; });
+    const sits = [0, 1, 2, 3, 4].map(i => { const img = new Image(); img.src = `assets/dog_rest/sit_${i}.png`; return acessoriosCaes.registrar(img,i,'restsit',0,0); });
     function pose(cao, t, sprites) {
         const sentado = descanso && !cao.walk;
         const salto = cao.happy !== undefined && t - cao.happy >= 0 && t - cao.happy < 350 ? Math.sin((t - cao.happy) / 350 * Math.PI) * 17 : 0;
-        return { img: sentado && sits[cao.t].naturalWidth ? sits[cao.t] : sprites[cao.t][cao.dir][cao.walk ? Math.floor(passos / 100) % 4 : 0], altura: 80, salto, molhado, sentado, sacudindo: sacudir > 0 };
+        return { img: sentado && sits[cao.t].naturalWidth ? sits[cao.t] : sprites[cao.t][cao.dir][cao.walk ? Math.floor(passos / 100) % 4 : 0], altura: 80, salto, molhado:inverno?0:molhado, neve:inverno?molhado:0, sentado, sacudindo: sacudir > 0 };
     }
     return { clean, carregar, snapshot, ativo, perfil, ficha, selecionar, amizade, adotar, cuidar, treino, premiar, favorito, equipar, conhecer, evento, segmento, rota, tick, posicionar, seguir, pose, reiniciarCaminho, limite };
 })();

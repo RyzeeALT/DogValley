@@ -18,7 +18,7 @@ const moradia=(()=>{
     function available(id){return collecting()&&(id==='bosque'&&!state.wood||id==='pradaria'&&!state.flowers);}
     function point(id){return id==='bosque'?madeira:id==='pradaria'?flores:null;}
     // Sprites de móveis em resolução nativa, ampliados sem suavização.
-    const arte = Object.fromEntries(['tapete','caminha','estante','madeira','flores'].map(nome=>{const img=new Image();img.src=`assets/props/${nome}.png`;return [nome,img];}));
+    const arte = Object.fromEntries(['tapete','caminha','estante','madeira','flores'].map(nome=>{const img=new Image();img.src=`assets/props/${nome}.png?v=279`;return [nome,img];}));
     function sprite(g,nome,x,y,w,h){const img=arte[nome];if(!img?.naturalWidth)return false;g.drawImage(img,x,y,w,h);return true;}
     function render(g,t,id){
         const item=point(id);

@@ -4,7 +4,7 @@ const caesCasa=(()=>{
     const states=new Map();
     const bed={x:1046,y:812};const access={x:944,y:806};
     const floor=[{x:610,y:550},{x:800,y:550},{x:900,y:660},{x:650,y:770},{x:800,y:790},{x:550,y:700},{x:915,y:505},{x:580,y:875},{x:865,y:880}];
-    const sprite=Array.from({length:5},(_,i)=>{const img=new Image();img.src=`assets/dog_rest/sleep_${i}.png`;return img;});
+    const sprite=Array.from({length:5},(_,i)=>{const img=new Image();img.src=`assets/dog_rest/sleep_${i}.png`;return acessoriosCaes.registrar(img,i,'rest',0,0);});
     const upgraded=()=>moradia.snapshot().upgrades.includes('cama');
     function reset(){states.clear();}
     function send(d,all,staticFree){

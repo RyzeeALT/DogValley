@@ -1,0 +1,1 @@
+Hotfix visual: 12 moradores (incluindo Bento), frames de 40x50 com silhueta de 46px e pés na linha 49, arquivos novos em moradores281, renderização comum e ciclo de caminhada por distância. Sem alterações no protagonista, no mapa ou no formato de save.

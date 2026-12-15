@@ -8,7 +8,7 @@ const animacoes = (() => {
         for(let type=0;type<5;type++)for(const action of Object.keys(counts)){
             const key=type+'_'+action,img=new Image();img.src=`assets/anim24/d${key}.png`;atlas.set(key,img);
         }
-        for(let dir=0;dir<4;dir++)for(const action of ['idle','pet','throw','eat'])for(let f=0;f<4;f++){
+        for(let dir=0;dir<4;dir++)for(const action of ['idle','pet','throw','eat','pick'])for(let f=0;f<4;f++){
             const key=`${dir}_${action}_${f}`,img=new Image();img.src=`assets/anim24/p${key}.png`;players.set(key,img);
         }
     }
@@ -19,7 +19,7 @@ const animacoes = (() => {
             const c=document.createElement('canvas');c.width=40;c.height=42;
             const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src,i*40,dir*42,40,42,0,0,40,42);
             // Mantém o contrato de imagem dos demais renderizadores.
-            Object.defineProperties(c,{complete:{value:true},naturalWidth:{value:40},naturalHeight:{value:42}});frames.set(id,c);
+            Object.defineProperties(c,{complete:{value:true},naturalWidth:{value:40},naturalHeight:{value:42}});frames.set(id,acessoriosCaes.registrar(c,type,action,dir,i));
         }return frames.get(id);
     }
     function command(entity,action,t,duration=900){actions.set(entity,{action,start:t,duration});}
@@ -32,7 +32,7 @@ const animacoes = (() => {
         let s=states.get(entity);if(!s){s={x:entity.x,y:entity.y,mode:'idle',since:t,step:0};states.set(entity,s);}
         const moved=Math.hypot(entity.x-s.x,entity.y-s.y);s.x=entity.x;s.y=entity.y;
         const speed=dt>0?moved/dt:0;const walking=moved>.045&&moved<60&&entity.walk;
-        let a=actionOf(entity,t);let next=forced|| (a?.action) || (base.sacudindo?'shake':walking?(speed>265?'run':'walk'):base.dormindo?'sleep':mode==='sit'||base.sentado?'sit':mode==='sniff'?'sniff':mode==='play'?'happy':mode==='eat'?'eat':'idle');
+        let a=actionOf(entity,t);let next=forced|| (a?.action) || (base.sacudindo?'shake':walking?((speed>265||mode==='play')?'run':'walk'):base.dormindo?'sleep':mode==='sit'||base.sentado?'sit':mode==='sniff'?'sniff':mode==='play'?'happy':mode==='eat'?'eat':'idle');
         if(next==='idle'&&entity.dir===0){const phase=(t+entity.x*13)%6500;if(phase<380)next='blink';else if(phase>5700&&phase<6350&&base.modo==='idle')next='yawn';}
         if(next!==s.mode){s.mode=next;s.since=t;if(!['walk','run'].includes(next))s.step=0;}
         if(walking)s.step+=moved;
@@ -42,7 +42,12 @@ const animacoes = (() => {
         let img=next==='walk'?sprites[entity.t][entity.dir][seq[index]]:frame(entity.t,entity.dir,next,index,base.img);
         return {...base,img,altura:['idle','sleep','sit'].includes(next)?respiracao(entity,t,next==='sleep'):80,salto:base.salto||0,anim:next,frame:index,dormindo:next==='sleep'};
     }
-    function player(p,t,walk,run){const a=actionOf(p,t),state=a?.action||(!p.walk?'idle':null);if(state){const idx=a?Math.min(3,Math.floor((t-a.start)/a.duration*4)):Math.floor(t/510)%4;const img=players.get(`${p.dir}_${state}_${idx}`);if(img?.naturalWidth)return img;}const i=p.walk?Math.floor(p.walkTime/(p.run?95:145))%4:[0,0,0,2][p.dir];return p.run&&run[p.dir][i].naturalWidth?run[p.dir][i]:walk[p.dir][i];}
+    function player(p,t,walk,run){
+        const a=actionOf(p,t), state=a?.action||(!p.walk?'idle':null);
+        if(state){const idx=a?Math.min(3,Math.floor((t-a.start)/a.duration*4)):Math.floor(t/510)%4;const img=players.get(`${p.dir}_${state}_${idx}`);if(img?.naturalWidth)return img;}
+        const i=p.walk?Math.floor((p.stride||0)/21)%4:0;
+        return p.run&&run[p.dir][i].naturalWidth?run[p.dir][i]:walk[p.dir][i];
+    }
     function reset(){states=new WeakMap();actions=new WeakMap();}
     preloader();return {dog,respiracao,player,command,actionOf,reset,frame};
 })();

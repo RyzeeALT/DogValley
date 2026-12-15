@@ -16,6 +16,10 @@ const cachoeira = (() => {
     const {rio,pedreiras,trilha,mirante,queda,ponte}=desenhoCachoeira;
     const cachoeiraArte = new Image();
     cachoeiraArte.src='assets/natureza/queda_vale.png';
+    const quadros=Array.from({length:4},(_,i)=>{const im=new Image();im.src=`assets/estacoes/cachoeira/queda_${i}.png`;return im;});
+    const arte={x:224,y:44,w:336,h:352};
+    // PNGs da correnteza, alinhados à geometria original do rio.
+    const correnteza=Array.from({length:12},(_,i)=>{const im=new Image();im.src=`assets/natureza/rio271/corrente_${i}.png`;return im;});
     const ponteArte = new Image();
     ponteArte.src='assets/natureza/ponte_riacho.png';
     const ponto={x:1138,y:674};
@@ -27,35 +31,25 @@ const cachoeira = (() => {
     const agua=(x,y)=>!tabuleiro(x,y)&&naAgua(x,y);
     function bloqueia(x,y) {
         if(rocha(x,y))return true;
+        if(x>arte.x+10&&x<arte.x+arte.w-10&&y>arte.y+6&&y<arte.y+arte.h-8)return true;
         return [[0,0],[-10,0],[10,0],[0,-6],[0,6]].some(([dx,dy])=>agua(x+dx,y+dy)||rocha(x+dx,y+dy));
     }
     const estrada=(x,y)=>dentroPoligono(x/4,y/4,trilha)||dentroPoligono(x/4,y/4,mirante);
     function desenharQueda(g,t,noite) {
         g.save();
         g.scale(4,4);
-        if(cachoeiraArte.naturalWidth)g.drawImage(cachoeiraArte,queda.x,queda.y);
-        g.globalAlpha=.65-noite*.21;
-        for(let i=0;i<20;i++){
-            const y=37+Math.floor((t*.057+i*13)%32),x=78+(i*11)%37;
-            g.fillStyle=i%3===0?'#ecffff':'#81cefa';
-            g.fillRect(x,y,1+i%4/4,Math.min(4+i%7,71-y));
-        }
-        for(let i=0;i<27;i++){
-            const k=(t*.0011+i*.207)%1;
-            const x=95+Math.cos(i*2.4)*(9+k*19),y=75+Math.sin(i*2.1)*k*4+k*9;
-            g.globalAlpha=(1-k)*.84;g.fillStyle=i%3?'#a9e6ff':'#f0ffff';
-            g.fillRect(Math.round(x),Math.round(y),1+i%3,1);
-        }
-        for(let i=0;i<32;i++){
-            const y=85+Math.floor((i*19+t*.011)%185),x=17+(i*29)%111;
-            if(!dentroPoligono(x,y,rio)||!dentroPoligono(x+5,y,rio))continue;
-            g.globalAlpha=.30;g.fillStyle=i%3?'#a1deff':'#f0fcff';
-            g.fillRect(x,y,2+i%4,1);
-        }
+        const frame=quadros[Math.floor(t/145)%4];
+        const visual=estacoes.arvore(`cachoeira/queda_${Math.floor(t/145)%4}`,frame);
+        if(visual.naturalWidth)g.drawImage(visual,arte.x/4,arte.y/4,arte.w/4,arte.h/4);
+        else if(cachoeiraArte.naturalWidth)g.drawImage(cachoeiraArte,queda.x,queda.y);
         g.restore();
+    }
+    function desenharRio(g,t) {
+        const im=correnteza[Math.floor(t/125)%correnteza.length];
+        if(im.naturalWidth){g.save();g.imageSmoothingEnabled=false;g.drawImage(im,0,0,1448,1088);g.restore();}
     }
     function desenharPonte(g) {
         if(ponteArte.naturalWidth)g.drawImage(ponteArte,ponte.x*4,ponte.y*4,ponte.w*4,ponte.h*4);
     }
-    return {agua,rocha,bloqueia,estrada,tabuleiro,ponto,fonte,desenharQueda,desenharPonte,formas:[rio,...pedreiras]};
+    return {agua,rocha,bloqueia,estrada,tabuleiro,ponto,fonte,desenharRio,desenharQueda,desenharPonte,formas:[rio,...pedreiras,[[arte.x/4,arte.y/4],[(arte.x+arte.w)/4,arte.y/4],[(arte.x+arte.w)/4,(arte.y+arte.h)/4],[arte.x/4,(arte.y+arte.h)/4]]]};
 })();

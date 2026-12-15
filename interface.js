@@ -59,20 +59,25 @@ const interfaceDV = (() => {
     const overlay = () => $ui('uiOverlay');
     const panel = () => $ui('uiPanel');
     const clean = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const menuIcons = {pause:'ui/retro/play', inventory:'ui/retro/bag', dogs:'ui/retro/paw', journal:'ui/retro/book', settings:'ui/retro/gear', controls:'ui/retro/gear', slots:'ui/retro/save', wardrobe:'casa_v261/wardrobe', confirm:'ui/retro/paw'};
+    const icon = (path) => `<img class="retro-icon" src="assets/${path}.png" alt="">`;
     const btn = (id, text, cls = '') => `<button id="${id}" class="${cls}" type="button">${text}</button>`;
     const bind = (id, callback) => { $ui(id).onclick = callback; };
     const status = () => storageError ? 'Armazenamento indisponível: progresso apenas nesta sessão.' : 'Salvamento local neste navegador.';
     function show(name, title, subtitle, content, footer = '') {
         stopDialogue();
+        const previousScreen=screen;
         screen = name;
         api?.clear();
         overlay().hidden = false;
+        if(name==='title')sons.screen('title');
         overlay().classList.toggle('title-screen', name === 'title');
         overlay().dataset.screen = name;
         panel().dataset.screen = name;
         panel().scrollTop = 0;
         document.body.classList.add('ui-open');
-        panel().innerHTML = `<div class="dv-head"><h2 id="uiTitle">${title}</h2><p>${subtitle}</p></div><div class="dv-content">${content}</div>${footer ? `<div class="dv-foot">${footer}</div>` : ''}`;
+        panel().innerHTML = `<div class="dv-head"><h2 id="uiTitle">${menuIcons[name]?icon(menuIcons[name]):''}${title}</h2><p>${subtitle}</p></div><div class="dv-content">${content}</div>${footer ? `<div class="dv-foot">${footer}</div>` : ''}`;
+        if(name!==previousScreen)imersao.menuOpen(panel());
         if(name === 'title') decoratePixelHeading($ui('uiTitle'), true);
         api?.pause(true);
         panel().querySelector('button:not(:disabled), input, select')?.focus({preventScroll:true});
@@ -127,22 +132,22 @@ const interfaceDV = (() => {
     }
     function resume() {
         stopDialogue();
-        screen = 'game'; overlay().hidden = true; document.body.classList.remove('ui-open');
+        screen = 'game'; imersao.menuClose(overlay()); overlay().hidden = true; document.body.classList.remove('ui-open');
         api.clear(); api.pause(false); api.focus();
     }
     function pause() {
         if (current < 0) return;
         const sign = (id,label,icon,cls='')=>btn(id,`<img src="assets/${icon}.png" alt="">${label}`,'trail-action '+cls);
         const trail = [
-            sign('resumeGame','Continuar','ui/arrow','primary'),
-            sign('pauseJournal','Diário','ui/save'),
-            sign('pauseDogs','Meus cães','ui/paw'),
-            sign('pauseBag','Mochila','ui/bag'),
+            sign('resumeGame','Continuar','ui/retro/play','primary'),
+            sign('pauseJournal','Diário','ui/retro/book'),
+            sign('pauseDogs','Meus cães','ui/retro/paw'),
+            sign('pauseBag','Mochila','ui/retro/bag'),
             sign('pauseWardrobe','Guarda-roupa','casa_v261/wardrobe'),
             sign('pauseMap','Mapa do vale','world262/map_icon'),
-            sign('pauseSettings','Configurações','ui/gear'),
-            sign('saveGame','Salvar jogo','ui/save'),
-            sign('backupGame','Exportar save','ui/save'),
+            sign('pauseSettings','Configurações','ui/retro/gear'),
+            sign('saveGame','Salvar jogo','ui/retro/save'),
+            sign('backupGame','Exportar save','ui/retro/save'),
             sign('exitGame','Salvar e voltar ao início','ui/exit')
         ].join('');
         show('pause','Pausa','',`<div class="trail-menu">${trail}</div><p id="saveNotice" role="status" class="muted"></p>`);
@@ -203,7 +208,7 @@ const interfaceDV = (() => {
 
     function options(origin) {
         back=origin;
-        const range=(k,label)=>`<div class="dv-setting"><label for="opt-${k}">${label}<span id="val-${k}">${settings[k]}%</span></label><input id="opt-${k}" type="range" min="0" max="100" value="${settings[k]}"></div>`;
+        const range=(k,label)=>`<div class="dv-setting"><label for="opt-${k}">${label}</label><input id="opt-${k}" type="range" min="0" max="100" value="${settings[k]}"><span id="val-${k}">${settings[k]}%</span></div>`;
         show('settings','Configurações','Preferências aplicadas automaticamente.',`${range('volume','Volume geral')}${range('music','Música')}${range('effects','Efeitos e ambiente')}<div class="dv-setting"><label for="opt-quality">Qualidade gráfica</label><select id="opt-quality"><option value="low">Desempenho · 30 FPS</option><option value="balanced">Equilibrada · 60 FPS</option><option value="high">Alta · 60 FPS</option></select><p class="muted">Ajusta a resolução interna e o limite de renderização.</p></div><div class="dv-setting"><label for="opt-flashes">Relâmpagos visuais <input type="checkbox" id="opt-flashes" ${settings.flashes?'checked':''}></label></div>${btn('editControls','Controles') }<p id="settingsNotice" class="muted">${status()}</p>`,btn('settingsBack','Voltar'));
         const apply=()=>{const ok=write(SETTINGS,settings);api.settings(settings);$ui('settingsNotice').textContent=ok?'Preferências salvas.':'Preferências válidas nesta sessão.';};
         for(const key of ['volume','music','effects']) $ui('opt-'+key).oninput=e=>{settings[key]=clamp(e.target.value);$ui('val-'+key).textContent=settings[key]+'%';apply();};
@@ -213,13 +218,13 @@ const interfaceDV = (() => {
         bind('settingsBack',()=>origin==='title'?title():pause());
         bind('editControls',()=>controlsMenu(origin));
     }
-    function inventory(origin='game', item=selected, notice='') {
+    function inventory(origin='game', item=selected, notice='', category='all') {
         back=origin; selected=item;
         api.techEvent('bag');
         const data=api.snapshot();
         const items=[
             {id:'treat',name:'Petisco',img:'treat',qty:data.treats,desc:'Alimenta um cão adotado (+35 saciedade) ou acrescenta 8 moedas à próxima entrega. Uso nas entregas pode ser desativado.'},
-            {id:'kit',name:'Kit de brinquedos',img:'toy',qty:data.kit?1:0,desc:'Melhoria permanente: acrescenta 5 moedas a cada entrega.'},
+            {id:'kit',name:'Kit de brinquedos',img:'itens/kit',qty:data.kit?1:0,desc:'Melhoria permanente: acrescenta 5 moedas a cada entrega.'},
             {id:'ball',name:'Bolinha',img:'toy',qty:data.ball?1:0,desc:'Item permanente. Libera a brincadeira de buscar bolinha com o companheiro ativo.'},
             {id:'map',name:'Mapa do vale',img:'world262/map_icon',qty:data.mapOwned?1:0,desc:'Mapa permanente comprado de Seu Nilo. Abra com a tecla M.'},
             {id:'mission',name:'Brinquedo perdido',img:'toy',qty:data.mission?.stage==='return'?1:0,desc:'Item de missão. Devolva ao cachorro que o perdeu.'},
@@ -227,27 +232,33 @@ const interfaceDV = (() => {
             ...achados.goods.map(a=>({id:a.id,name:a.name,img:a.image,qty:data.achados.qtd[a.id],desc:a.description,effect:a.effect})),
             {id:'pedra',name:'Pedra de rio',img:'itens/pedra',qty:data.achados.recolhidos.length,desc:'Lembrança encontrada junto à Cachoeira do Vale.'}
         ];
-        const selectedItem=items.find(i=>i.id===item)||items[0];
-        const slots=Math.ceil(items.length/4)*4;
-        const cells=items.map(i=>`<button id="item-${i.id}" aria-label="${i.name}: ${i.qty}" class="${i.qty ? '' : 'is-empty'}" aria-pressed="${i.id===item}"><img src="assets/${i.img}.png" alt=""><span class="qty">${i.qty}</span></button>`).join('')+'<div class="empty"></div>'.repeat(slots-items.length);
-        const action=item==='treat'?btn('itemUse',data.autoTreat!==false?'Reservar petiscos':'Ativar uso nas entregas','primary'):selectedItem.effect?btn('useGood','Usar no companheiro','primary'):'';
-        const itemState=notice||(selectedItem.effect?(companheiros.ativo()===null?'Leve um companheiro para usar.':selectedItem.qty?'Disponível':'Nenhum na mochila'):item==='pedra'?'Achado da cachoeira':item==='treat'?(data.autoTreat!==false?'Uso nas entregas: ativado':'Uso nas entregas: reservado'):item==='kit'?(data.kit?'Bônus ativo':'Ainda não adquirido'):item==='ball'?(data.ball?'Pronta para brincar':'Ainda não adquirida'):dogAccessories.some(a=>a.id===item)?(selectedItem.qty?'Disponível em Meus cães':'Ainda não adquirido'):selectedItem.qty?'Pronto para entregar':'Nenhum item coletado');
-        show('inventory','Mochila',`${data.balance} moedas · ${items.filter(i=>i.qty>0).length}/${slots} espaços ocupados`,`<div class="dv-grid">${cells}</div><div class="dv-details"><strong>${selectedItem.name} × ${selectedItem.qty}</strong><p>${selectedItem.desc}</p><p class="muted">${itemState}</p>${action}${item==='treat'&&data.treats?btn('feedFromBag','Alimentar companheiro'):''}</div>`,`${btn('bagBack','Voltar')}<span>Selecione um espaço</span>`);
-        items.forEach(i=>bind('item-'+i.id,()=>inventory(origin,i.id)));
-        if(selectedItem.effect){
+        const groups = [['all','Todos','ui/retro/bag'],['food','Cuidados','treat'],['play','Brinquedos','toy'],['access','Acessórios','coleira'],['quest','Achados','itens/pedra']];
+        const groupOf = i => i.id==='treat'||i.effect?'food': ['kit','ball'].includes(i.id)?'play': dogAccessories.some(a=>a.id===i.id)?'access':'quest';
+        const visible=items.filter(i=>i.qty>0 && (category==='all'||groupOf(i)===category));
+        const slots=Math.max(28,Math.ceil(visible.length/7)*7);
+        const selectedItem=visible.find(i=>i.id===item)||visible[0]||null;
+        item=selectedItem?.id||''; selected=item;
+        const cells=visible.map(i=>`<button id="item-${i.id}" title="${clean(i.name)}" aria-label="${clean(i.name)}: ${i.qty}" aria-pressed="${i.id===item}"><img src="assets/${i.img}.png?v=279" alt=""><span class="qty">${i.qty}</span></button>`).join('')+'<div class="empty" aria-hidden="true"></div>'.repeat(slots-visible.length);
+        const tabs=groups.map(([id,label,art])=>`<button id="bag-tab-${id}" aria-pressed="${category===id}" title="${label}">${icon(art)}<span>${label}</span></button>`).join('');
+        const action=item==='treat'?btn('itemUse',data.autoTreat!==false?'Reservar petiscos':'Ativar uso nas entregas','primary'):selectedItem?.effect?btn('useGood','Usar no companheiro','primary'):'';
+        const itemState=selectedItem?(notice||(selectedItem.effect?(companheiros.ativo()===null?'Leve um companheiro para usar.':selectedItem.qty?'Disponível':'Nenhum na mochila'):item==='pedra'?'Achado da cachoeira':item==='treat'?(data.autoTreat!==false?'Uso nas entregas: ativado':'Uso nas entregas: reservado'):item==='kit'?(data.kit?'Bônus ativo':'Ainda não adquirido'):item==='ball'?(data.ball?'Pronta para brincar':'Ainda não adquirida'):dogAccessories.some(a=>a.id===item)?(selectedItem.qty?'Disponível em Meus cães':'Ainda não adquirido'):selectedItem.qty?'Pronto para entregar':'Nenhum item coletado')):'';
+        show('inventory','Mochila',`${data.balance} moedas · ${items.filter(i=>i.qty>0).length} itens diferentes`,`<div class="inventory-book"><nav class="inventory-tabs" aria-label="Categorias da mochila">${tabs}</nav><div class="dv-grid">${cells}</div><div class="dv-details">${selectedItem?`<img class="selected-item-art" src="assets/${selectedItem.img}.png?v=279" alt=""><div class="item-copy"><strong>${selectedItem.name} × ${selectedItem.qty}</strong><p>${selectedItem.desc}</p><p class="muted">${itemState}</p>${action}${item==='treat'&&data.treats?btn('feedFromBag','Alimentar companheiro'):''}</div>`:'<p>Nenhum item nesta categoria. Explore o vale para preencher a mochila.</p>'}</div></div>`,`${btn('bagBack','Voltar')}<span>Selecione um espaço</span>`);
+        groups.forEach(([id])=>bind('bag-tab-'+id,()=>inventory(origin,item,'',id)));
+        visible.forEach(i=>bind('item-'+i.id,()=>inventory(origin,i.id,'',category)));
+        if(selectedItem?.effect){
             $ui('useGood').disabled=!selectedItem.qty || companheiros.ativo()===null;
-            bind('useGood',()=>{const used=api.useGood(item);inventory(origin,item,used?'Usado no companheiro.':'Item indisponível.');});
+            bind('useGood',()=>{const used=api.useGood(item);inventory(origin,item,used?'Usado no companheiro.':'Item indisponível.',category);});
         }
         if(item==='treat') {
-            bind('itemUse',()=>{api.toggleTreat();inventory(origin,item);});
+            bind('itemUse',()=>{api.toggleTreat();inventory(origin,item,'',category);});
             if(data.treats){
                 $ui('feedFromBag').disabled=companheiros.ativo()===null;
-                bind('feedFromBag',()=>{api.dogAction(companheiros.ativo(),'comer');inventory(origin,item);});
+                bind('feedFromBag',()=>{api.dogAction(companheiros.ativo(),'comer');inventory(origin,item,'',category);});
             }
         }
         bind('bagBack',()=>origin==='pause'?pause():resume());
     }
-    function dogsMenu(origin='game', chosen=companheiros.ativo(), notice='') {
+    function dogsMenu(origin='game', chosen=companheiros.ativo(), notice='', view='profile') {
         back=origin;
         const state=api.snapshot().companions;
         const ids=state.caes.map((d,i)=>i).filter(i=>state.caes[i].adotado);
@@ -257,19 +268,27 @@ const interfaceDV = (() => {
         const bars=d?[['Amizade','amizade'],['Energia','energia'],['Saciedade','saciedade'],['Higiene','higiene'],['Felicidade','felicidade']].map(([name,key])=>`<div class="dog-stat"><label>${name}<span>${Math.round(d[key])}/100</span></label><progress max="100" value="${d[key]}"></progress></div>`).join(''):'';
         const ballCount=api.snapshot().ball?1:0;
         const task=d?dogCatalog[chosen]:null;
-        const accessories=d?`<div class="dog-accessories"><h3>Acessórios</h3><div>${btn('acc-nenhum','Sem acessório',!d.acessorio?'primary':'')}${dogAccessories.map(a=>`<button id="acc-${a.id}" ${api.snapshot().accessories?.[a.id]?'':'disabled'} class="${d.acessorio===a.id?'primary':''}"><img src="assets/${a.id}.png" alt="">${a.name}</button>`).join('')}</div></div>`:'';
-        const details=d?`<div class="dog-sheet"><div class="dog-heading"><img src="${dogPortrait(chosen)}" alt=""><div><h3>${d.nome}${state.favorito===chosen?' *':''}</h3><p>${d.raca} · ${d.personalidade}</p><p>Nível ${d.nivel} · ${d.xp%50}/50 XP · ${d.sessoes} treino(s)</p></div></div><div class="dog-info-grid"><div class="dog-bars">${bars}</div><div class="dog-actions">${btn('dogSelect',state.ativo===chosen?'Deixar em casa':'Levar junto','primary')}${btn('dogPet','Carinho')}${btn('dogFeed','Dar petisco ('+api.snapshot().treats+')')}${btn('dogPlay','Brincar')}${btn('dogFetch','Buscar bolinha ('+ballCount+')')}${btn('dogClean','Higienizar')}${btn('dogFav',state.favorito===chosen?'Remover favorito':'Favoritar')}${btn('dogSniff','Farejar')}${btn('dogDig','Cavar')}${btn('dogSit','Sentar')}${btn('dogPaw','Dar a pata')}${btn('dogRoll','Rolar')}</div></div><p>Bônus: ${d.bonus}</p><p>Acessório: ${dogAccessories.find(a=>a.id===d.acessorio)?.name||'Nenhum'}</p><div class="dog-event"><strong>${task.title}</strong><p>${({buscar:'Buscar bolinha',farejar:'Farejar na grama',carinho:'Fazer carinho',treino:'Concluir treino',comer:'Dar petisco',pata:'Dar a pata',cavar:'Cavar na grama',sentar:'Sentar'})[task.task]} · ${d.evento}/${task.target}</p><progress max="${task.target}" value="${d.evento}"></progress><p>${d.recebido?'Recompensa recebida':'20 moedas + 10 amizade + 15 XP'}</p></div>${accessories}<p class="muted">Os comandos são executados ao voltar ao mapa.</p></div>`:`<div class="dog-sheet"><p>Você ainda não adotou nenhum cachorro.</p><p>Ajude um cão a encontrar seu brinquedo (+25 amizade) ou faça carinho (+10). Ao chegar a 50 de amizade, a opção de adoção aparece na conversa.</p></div>`;
-        show('dogs','Meus cães',`${ids.length}/${state.caes.length} adotados · Um companheiro por vez`,`<div class="dog-tabs">${list}</div>${details}<p id="dogNotice" role="status">${clean(notice)}</p>`,btn('dogsBack','Voltar'));
-        ids.forEach(i=>bind('dog-'+i,()=>dogsMenu(origin,i)));
+        const accessories=d?`<div class="dog-accessories"><h3>Acessórios</h3><div>${btn('acc-nenhum','Sem acessório',!d.acessorio?'primary':'')}${dogAccessories.map(a=>`<button id="acc-${a.id}" ${api.snapshot().accessories?.[a.id]?'':'disabled'} class="${d.acessorio===a.id?'primary':''}"><img src="assets/${a.id}.png?v=279" alt="">${a.name}</button>`).join('')}</div></div>`:'';
+        const details=d?`<div class="dog-sheet" data-dog-view="${view}"><div class="dog-heading"><div class="dog-portrait"><canvas id="equippedDogPortrait" width="40" height="42" aria-label="Retrato do cão com acessório equipado"></canvas></div><div><h3>${d.nome}${state.favorito===chosen?' *':''}</h3><p>${d.raca} · ${d.personalidade}</p><p>Nível ${d.nivel} · ${d.xp%50}/50 XP · ${d.sessoes} treino(s)</p></div></div><nav class="dog-view-tabs" aria-label="Ficha do cão">${[['profile','Perfil','ui/retro/paw'],['commands','Comandos','toy'],['accessories','Acessórios','coleira']].map(([id,label,art])=>`<button id="dog-view-${id}" aria-pressed="${view===id}">${icon(art)}${label}</button>`).join('')}</nav><div class="dog-info-grid"><div class="dog-bars">${bars}</div><div class="dog-actions">${btn('dogSelect',state.ativo===chosen?'Deixar em casa':'Levar junto','primary')}${btn('dogPet','Carinho')}${btn('dogFeed','Dar petisco ('+api.snapshot().treats+')')}${btn('dogPlay','Brincar')}${btn('dogFetch','Buscar bolinha ('+ballCount+')')}${btn('dogClean','Higienizar')}${btn('dogFav',state.favorito===chosen?'Remover favorito':'Favoritar')}${btn('dogSniff','Farejar')}${btn('dogDig','Cavar')}${btn('dogSit','Sentar')}${btn('dogPaw','Dar a pata')}${btn('dogRoll','Rolar')}</div></div><p class="dog-profile-copy">Bônus: ${d.bonus}</p><p class="dog-profile-copy">Acessório: ${dogAccessories.find(a=>a.id===d.acessorio)?.name||'Nenhum'}</p><div class="dog-event"><strong>${task.title}</strong><p>${({buscar:'Buscar bolinha',farejar:'Farejar na grama',carinho:'Fazer carinho',treino:'Concluir treino',comer:'Dar petisco',pata:'Dar a pata',cavar:'Cavar na grama',sentar:'Sentar'})[task.task]} · ${d.evento}/${task.target}</p><progress max="${task.target}" value="${d.evento}"></progress><p>${d.recebido?'Recompensa recebida':'20 moedas + 10 amizade + 15 XP'}</p></div>${accessories}<p class="muted dog-command-hint">Os comandos são executados ao voltar ao mapa.</p></div>`:`<div class="dog-sheet"><p>Você ainda não adotou nenhum cachorro.</p><p>Ajude um cão a encontrar seu brinquedo (+25 amizade) ou faça carinho (+10). Ao chegar a 50 de amizade, a opção de adoção aparece na conversa.</p></div>`;
+        show('dogs','Meus cães',`${ids.length}/${state.caes.length} adotados · Um companheiro por vez`,`<div class="dog-book"><nav class="dog-tabs" aria-label="Cães adotados">${list||'<p>Nenhum adotado</p>'}</nav>${details}</div><p id="dogNotice" role="status">${clean(notice)}</p>`,btn('dogsBack','Voltar'));
+        ids.forEach(i=>bind('dog-'+i,()=>dogsMenu(origin,i,'',view)));
+        if(d)for(const tab of ['profile','commands','accessories'])bind('dog-view-'+tab,()=>dogsMenu(origin,chosen,'',tab));
         if(d){
-            bind('dogSelect',()=>{const msg=api.dogAction(chosen,state.ativo===chosen?'dispensar':'seguir');dogsMenu(origin,chosen,msg);});
-            for(const [id,action] of [['dogPet','carinho'],['dogFeed','comer'],['dogPlay','brincar'],['dogClean','limpar'],['dogFav','favorito']])bind(id,()=>dogsMenu(origin,chosen,api.dogAction(chosen,action)));
+            imersao.dogPreview($ui('equippedDogPortrait'),dogCatalog[chosen].type,d.acessorio);
+            bind('dogSelect',()=>{const msg=api.dogAction(chosen,state.ativo===chosen?'dispensar':'seguir');dogsMenu(origin,chosen,msg,view);});
+            for(const [id,action] of [['dogPet','carinho'],['dogFeed','comer'],['dogPlay','brincar'],['dogClean','limpar'],['dogFav','favorito']])bind(id,()=>dogsMenu(origin,chosen,api.dogAction(chosen,action),view));
             $ui('dogFeed').disabled=api.snapshot().treats===0||d.saciedade>=100;
             $ui('dogPet').disabled=d.carinho>0;
             $ui('dogPlay').disabled=d.brincar>0||d.energia<10;
             $ui('dogFetch').disabled=!api.snapshot().ball||state.ativo!==chosen;
-            for(const [id,action] of [['dogFetch','buscar'],['dogSniff','farejar'],['dogDig','cavar'],['dogSit','sentar'],['dogPaw','pata'],['dogRoll','rolar']]){bind(id,()=>{const msg=api.dogAction(chosen,action);if(msg.startsWith(d.nome+':')||msg.includes('saiu correndo'))resume();else dogsMenu(origin,chosen,msg);});if(id!=='dogFetch')$ui(id).disabled=state.ativo!==chosen||d.truque>0;}
-            for(const id of ['nenhum',...dogAccessories.map(a=>a.id)])bind('acc-'+id,()=>dogsMenu(origin,chosen,api.dogAction(chosen,'equipar:'+id)));
+            for(const [id,action] of [['dogFetch','buscar'],['dogSniff','farejar'],['dogDig','cavar'],['dogSit','sentar'],['dogPaw','pata'],['dogRoll','rolar']]){bind(id,()=>{const msg=api.dogAction(chosen,action);if(msg.startsWith(d.nome+':')||msg.includes('saiu correndo'))resume();else dogsMenu(origin,chosen,msg,view);});if(id!=='dogFetch')$ui(id).disabled=state.ativo!==chosen||d.truque>0;}
+            for(const id of ['nenhum',...dogAccessories.map(a=>a.id)])bind('acc-'+id,()=>{
+                const before=companheiros.ficha(chosen).acessorio;
+                const msg=api.dogAction(chosen,'equipar:'+id);
+                const after=companheiros.ficha(chosen).acessorio;
+                dogsMenu(origin,chosen,msg,view);
+                if(before!==after)imersao.equipPreview($ui('equippedDogPortrait'),dogCatalog[chosen].type,before,after);
+            });
             $ui('dogClean').disabled=d.limpar>0||d.higiene>=100;
         }
         bind('dogsBack',()=>origin==='pause'?pause():resume());
@@ -285,13 +304,14 @@ const interfaceDV = (() => {
                 <div class="conversation-line"><p id="spoken" aria-hidden="true"></p><span class="sr-only">${clean(config.text)}</span></div>
                 <button id="revealLine" class="conversation-reveal" type="button" title="Mostrar fala inteira (Espaço)" aria-label="Mostrar fala inteira">▾</button>
                 <div id="responses" class="conversation-choices" hidden>${config.choices.map((choice,i)=>btn("choice"+i,clean(choice.label))).join("")}</div>
-            </div><div class="conversation-speaker"><img src="${clean(config.portrait)}" alt=""><span class="conversation-name">${clean(config.name)}</span>${config.role?`<small>${clean(config.role)}</small>`:""}</div></div>`);
+            </div><div class="conversation-speaker"><img id="dialoguePortrait" src="${clean(imersao.portrait(config.portrait,'neutral'))}" alt=""><span class="conversation-name">${clean(config.name)}</span>${config.role?`<small>${clean(config.role)}</small>`:""}</div></div>`);
         const spoken = $ui("spoken");
         const letters = Array.from(config.text.normalize("NFC"));
         const line = {timer:null, finish() {
             if (dialogue !== line || $ui("revealLine").hidden) return;
             clearTimeout(line.timer);
             spoken.textContent = letters.join("");
+            imersao.expression($ui('dialoguePortrait'),config.portrait,'neutral');
             $ui("revealLine").hidden = true;
             $ui("responses").hidden = false;
             $ui("choice0")?.focus({preventScroll:true});
@@ -309,6 +329,7 @@ const interfaceDV = (() => {
             if (index >= letters.length) { line.finish(); return; }
             const letter = letters[index++];
             spoken.textContent += letter;
+            if(index%4===0)imersao.expression($ui('dialoguePortrait'),config.portrait,index%76===0?'blink':index%8===0?'talk':'neutral');
             if (/\p{L}/u.test(letter)) sons.fala(config.voice ?? config.name.length, index);
             line.timer = setTimeout(typeNext, /[.!?]/.test(letter) ? 115 : 27);
         }
@@ -351,12 +372,12 @@ const interfaceDV = (() => {
             else if(screen==='confirm'){const cancel=cancelConfirmation;cancelConfirmation=null;cancel?.();}
         }
         if (['ArrowUp','ArrowDown'].includes(e.key) && document.activeElement?.tagName === 'BUTTON') {
-            const buttons = [...panel().querySelectorAll('button:not(:disabled)')];
+            const buttons = [...panel().querySelectorAll('button:not(:disabled)')].filter(b=>b.getClientRects().length);
             const index = buttons.indexOf(document.activeElement);
             if (index !== -1) { e.preventDefault(); buttons[(index + (e.key === 'ArrowDown' ? 1 : buttons.length - 1)) % buttons.length]?.focus(); }
         }
         if(e.key==='Tab') {
-            const focusable=[...panel().querySelectorAll('button:not(:disabled),input,select')];
+            const focusable=[...panel().querySelectorAll('button:not(:disabled),input,select')].filter(b=>b.getClientRects().length);
             const first=focusable[0], last=focusable.at(-1);
             if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
             if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
@@ -393,13 +414,14 @@ const interfaceDV = (() => {
         const data=tecnicos.snapshot();
         const index = [ ['story','História'], ['daily','Diárias'], ['awards','Conquistas'],
             ['dex','DogDex'], ['home','Moradia'], ['stats','Estatísticas'], ['guide','Guias'] ];
-        const tabs=index.map(([key,label])=>`<button type="button" id="tab-${key}"${tab===key?' aria-current="page"':''}>${label}</button>`).join('');
+        const journalIcons={story:"ui/retro/book",daily:"ui/retro/save",awards:"coin_0_0",dex:"ui/retro/paw",home:"casa_v261/chest",stats:"itens/pedra",guide:"world262/map_icon"};
+        const tabs=index.map(([key,label])=>`<button type="button" id="tab-${key}"${tab===key?' aria-current="page"':''}>${icon(journalIcons[key])}${label}</button>`).join('');
         let content='';
         if(tab==='story') {
             const st=historia.snapshot();const step=historia.current();const chapters=['Uma vila esquecida','A alegria de Pingo','O segredo de Churros','A confiança de Yuki','A Festa das Patas'];
             const entries=chapters.map((title,i)=>{const group=historia.steps.filter(s=>s.chapter===i+1);const start=historia.steps.indexOf(group[0]);const done=Math.max(0,Math.min(group.length,st.stage-start));return `<article class="story-chapter ${done===group.length?'is-done':step?.chapter===i+1?'current':''}"><span>0${i+1}</span><div><strong>${title}</strong><p>${done===group.length?'Concluído':step?.chapter===i+1?'Em andamento':'Aguardando'}</p><progress max="${group.length}" value="${done}"></progress></div></article>`;}).join('');
             const goal=step?step.goal:st.errand==='collect'?historia.request().goal:st.errand==='return'?'Entregue o pedido a Bento.':'Visite Bento para aceitar novos pedidos.';
-            content=`<div class="story-current"><small>${step?'CAPÍTULO '+step.chapter:'CAMPANHA CONCLUÍDA'}</small><h3>${step?.title||'A Festa das Patas'}</h3><p>${goal}</p><progress max="${historia.steps.length}" value="${st.stage}"></progress><p>${st.stage}/${historia.steps.length} objetivos concluídos${historia.finished()?' · '+st.round+(st.round===1?' pedido entregue':' pedidos entregues'):''}</p></div>${btn('trackStory','Acompanhar história','primary')}${entries}<p class="muted">Consulte o diário e as placas para encontrar seus objetivos. A campanha pode ser feita no seu ritmo.</p>`;
+            content=`<div class="story-current"><small>${step?'CAPÍTULO '+step.chapter:'CAMPANHA CONCLUÍDA'}</small><h3>${step?.title||'A Festa das Patas'}</h3><p>${goal}</p><progress max="${historia.steps.length}" value="${st.stage}"></progress><p>${st.stage}/${historia.steps.length} objetivos concluídos${historia.finished()?' · '+st.round+(st.round===1?' pedido entregue':' pedidos entregues'):''}</p></div>${btn('trackStory','Acompanhar história','primary')}<div class="chapter-list">${entries}</div><p class="muted">Consulte o diário e as placas para encontrar seus objetivos. A campanha pode ser feita no seu ritmo.</p>`;
         } else if(tab==='home') {
             const home=moradia.snapshot(), target=moradia.target(), here=api.snapshot().region;
             const node=id=>`<div class="world-node ${here===id?'is-here':''}"><img src="assets/${regioes[id].imagem}.png" alt=""><strong>${regioes[id].nome}</strong>${here===id?'<small>VOCÊ ESTÁ AQUI</small>':''}</div>`;
@@ -429,7 +451,7 @@ const interfaceDV = (() => {
         }
         const tracked = {title:$ui("questTitle").textContent,goal:$ui("questText").textContent};
         const goals = [tracked,...feira.pending()];
-        const tasks = `<details class="journal-objectives"><summary>Objetivos em andamento</summary>${goals.map(task=>`<p><strong>${clean(task.title)}</strong><br>${clean(task.goal)}</p>`).join("")}</details>`;
+        const tasks = `<details class="journal-objectives" open><summary>Objetivos em andamento</summary>${goals.map(task=>`<p><strong>${clean(task.title)}</strong><br>${clean(task.goal)}</p>`).join("")}</details>`;
         show("journal","Diário de aventura","",`<div class="journal-spread"><nav class="journal-index" aria-label="Índice do diário">${tabs}</nav><div class="journal-page">${tab==="story"?tasks:""}${content}</div></div>`,btn("journalBack","Fechar diário"));
         for(const [key] of index) bind('tab-'+key,()=>{journal(origin,key);$ui('tab-'+key).focus({preventScroll:true});});
         bind('journalBack',()=>origin==='pause'?pause():resume());

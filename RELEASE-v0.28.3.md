@@ -1,0 +1,2 @@
+# v0.28.3 — Téo
+O músico apresentava tremor no tronco durante o expediente, apesar de estar parado. Os quadros de trabalho não reutilizam mais os passos; durante o expediente ele permanece em repouso. Caminhada corrigida nas quatro direções, com cabeça, braços e violão fixos, alternância de botas na frente/costas e passos laterais originais adaptados. Escala 40×50 com altura visível 46px e base na linha 49 preservada. Assets novos em musico283. Sem alterações nas rotinas, outros moradores, protagonista ou saves.

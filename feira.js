@@ -38,6 +38,12 @@ const feira = (() => {
         pesquisadora:['Rastros no bosque','Vim catalogar o bosque quando quase ninguém morava no vale. Os cães continuavam usando as trilhas antigas, mesmo quando o mato cobriu as placas.', 'Por que ficou por aqui?', 'As pegadas me levavam às portas das casas vazias. Queria saber quem eles ainda procuravam.'],
         pescador:['As manhãs no cais','Minha filha aprendeu a pescar naquele cais. Antes de ir embora, deixou a vara comigo e disse que voltaria quando alguém acendesse os lampiões da margem.', 'Você ainda pesca?', 'Pesco cedo. Uma vez por semana levo duas varas. Ultimamente os vizinhos têm aparecido para me fazer companhia.']
     };
+    Object.assign(stories,{
+      vovo:['O primeiro cachecol','Tricotei um cachecol para cada vizinho quando a vila abriu.','Ainda tricota?','Sempre. As manhãs frias são minhas favoritas.'],
+      carteiro:['Cartas guardadas','Encontrei cartas sem endereço quando voltei ao vale.','Conseguiu entregá-las?','Algumas! Espero encontrar os outros destinatários.'],
+      musico:['A canção do lago','Meu avô me ensinou uma melodia aqui.','Qual era o nome?','Caminho de volta. Um dia vou tocá-la na praça.'],
+      padeiro:['O forno antigo','O forno da família ficou frio por anos.','O que mudou?','Os vizinhos voltaram e me ajudaram a acender o fogo.'],
+      feirante:['A feira de domingo','Eu vendia frutas com minha mãe quando era pequena.','Vai montar a feira de novo?','Com certeza. O campo merece uma festa.']});
     const farewells = {
         florista:"Até logo! Passe pelo jardim quando as primeiras flores abrirem.",
         veterinaria:"Até a próxima. Mande um carinho para o seu companheiro.",
@@ -73,7 +79,7 @@ const feira = (() => {
             .map(([id,stall])=>({title:stall.favor.title,goal:stage(id)==='collect'?stall.favor.goal:'Faça a entrega em '+stall.name+'.'}));
     }
     function action(region,p) {
-        const stall = Object.entries(stalls).find(([,s])=>s.region===region&&Math.hypot(p.x-s.counter[0],p.y-s.counter[1])<62);
+        const stall = Object.entries(stalls).find(([id,s])=>npcVila.isOpen(id)&&s.region===region&&Math.hypot(p.x-s.counter[0],p.y-s.counter[1])<62);
         if (!stall) return null;
         return {type:'npc',npc:stall[0],label:stall[1].name,anchor:{x:stall[1].counter[0],y:stall[1].counter[1]}};
     }
