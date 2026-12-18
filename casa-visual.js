@@ -198,6 +198,7 @@ const casaVisual = (() => {
         img.src = `assets/casa_v261/${o.id}.png`;
         imagens[o.id] = img;
     }
+    const plantImage=new Image();plantImage.src="assets/casa_v261/plant.png";
     const paredes = [[0,0,1448,276],[0,276,232,810],[1216,276,232,810],[232,936,984,150]];
     const livro = {x:724,y:470};
     const cama = {x:368,y:550};
@@ -205,7 +206,8 @@ const casaVisual = (() => {
     const porta = {x:724,y:878};
     const ativos = () => {
         const upgrades = moradia.snapshot().upgrades;
-        return objetos.filter(o => !o.upgrade || upgrades.includes(o.upgrade));
+        const f=gameplay.snapshot().furniture;
+        return objetos.filter(o => !o.upgrade || upgrades.includes(o.upgrade)).map(o=>o.id==='rug'?{...o,...[{x:548,y:575},{x:520,y:755},{x:600,y:480}][f.rug]}:o);
     };
     function sprite(g,o) {
         const img=imagens[o.id];
@@ -218,7 +220,7 @@ const casaVisual = (() => {
             iluminacao.sombra(g,x+w/2,y+h,w*.85);
         }
     }
-    function atores(g) {return ativos().filter(o=>o.layer==='solid').map(o=>({y:o.y+o.h,render:()=>sprite(g,o)}));}
+    function atores(g) {const a=ativos().filter(o=>o.layer==='solid').map(o=>({y:o.y+o.h,render:()=>sprite(g,o)}));const f=gameplay.snapshot().furniture;if(f.plant){const [x,y]=[[488,350],[795,305],[1070,535]][f.position];a.push({y:y+130,render:()=>{if(plantImage.naturalWidth)g.drawImage(plantImage,x,y,48,58);}});}return a;}
     function colisoes(){return [...paredes,...ativos().filter(o=>o.rect).map(o=>o.rect)];}
     function minimapa(g,w,h) {g.save();g.scale(w/1448,h/1086);fundo(g);for(const a of atores(g).sort((a,b)=>a.y-b.y))a.render();g.restore();}
     return {fundo,sombras,atores,colisoes,minimapa,livro,cama,porta,guardaRoupa};

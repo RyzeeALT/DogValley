@@ -161,7 +161,7 @@ const sons = (() => {
     }
     function efeito(tipo){
         if(!ac||!ligado||ac.state!=='running'||!efeitosGain)return;
-        const patterns={pick:[67,76],menu:[74],coin:[76,81,88],happy:[72,76,79],eat:[58,55],sniff:[64,66,64],dig:[47,45,43],throw:[68,80],door:[48,52],complete:[67,72,76,79],equip:[72,79,84],unequip:[79,72],buy:[72,76,84],sell:[67,72,79,84],travel:[60,67]};
+        const patterns={pick:[67,76],menu:[74],coin:[76,81,88],happy:[72,76,79],eat:[58,55],sniff:[64,66,64],dig:[47,45,43],throw:[68,80],splash:[65,58],bite:[81,88],door:[48,52],complete:[67,72,76,79],equip:[72,79,84],unequip:[79,72],buy:[72,76,84],sell:[67,72,79,84],travel:[60,67]};
         const notes=patterns[tipo]||patterns.menu, now=ac.currentTime;
         for(let i=0;i<notes.length;i++){const start=now+i*.072,o=ac.createOscillator(),gain=ac.createGain();o.type=tipo==='dig'?'triangle':'sine';o.frequency.value=440*2**((notes[i]-69)/12);gain.gain.setValueAtTime(.001,start);gain.gain.linearRampToValueAtTime(.065,start+.015);gain.gain.exponentialRampToValueAtTime(.001,start+.13);o.connect(gain);gain.connect(efeitosGain);o.start(start);o.stop(start+.15);}
     }

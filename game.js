@@ -3,7 +3,7 @@
 
 
 // Canvas e contexto de renderização
-const C = document.querySelector('canvas');
+const C = document.getElementById('game');
 const g = C.getContext('2d');
 g.imageSmoothingEnabled = false;
 // Dimensões fixas do mundo. O canvas acompanha a proporção da janela.
@@ -37,7 +37,7 @@ const $ = id => document.getElementById(id);
 // Carregamento dos recursos gráficos
 const load = src => {
     const i = new Image();
-    i.src = 'assets/' + src + '.png?v=2710';
+    i.src = 'assets/' + src + '.png?v=2855';
     return i;
 };
 const imagensRegioes = Object.fromEntries(
@@ -135,7 +135,7 @@ function dogAction(i,acao){
         if(mission?.dog===i)return 'Devolva o brinquedo antes de adotar.';
         if(!companheiros.adotar(i))return 'São necessários 50 pontos de amizade.';
         if(ativo===null){companheiros.selecionar(i);reposicionarCompanheiro();}else mandarParaCasa(d);
-        tecnicos.notify('Novo amigo!',`${d.name} foi adotado.`);avancado.record('adoption',d.name);save();return `${d.name} agora faz parte da sua aventura!`;
+        gameplay.event('adopt');tecnicos.notify('Novo amigo!',`${d.name} foi adotado.`);avancado.record('adoption',d.name);save();return `${d.name} agora faz parte da sua aventura!`;
     }
     if(['cavar','farejar','sentar','pata','rolar'].includes(acao)){
         if(!f.adotado||ativo!==i)return 'Leve este amigo junto primeiro.';
@@ -173,7 +173,7 @@ function concluirTruque(a){
     let recompensa=0;
     if(a.tipo==='cavar'||a.tipo==='farejar'){recompensa=(a.tipo==='cavar'?3:2)+(a.tipo==='cavar'&&i===7?3:a.tipo==='farejar'&&i===1?2:0);balance+=recompensa;effects.push({x:d.x,y:d.y-65,start:clock,value:recompensa});}
     companheiros.premiar(i,{energia:a.tipo==='sentar'?(i===8?8:3):-3,felicidade:a.tipo==='pata'&&i===5?8:5,amizade:2,xp:4});
-    registrarEventoCao(i,a.tipo);avancado.record('care',`${d.name} · ${a.tipo}`,recompensa);$('status').textContent=recompensa?`${d.name} encontrou ${recompensa} moedas!`:`${d.name} aprendeu mais um pouco!`;companheiros.reiniciarCaminho();save();
+    gameplay.mastery(i,a.tipo);registrarEventoCao(i,a.tipo);avancado.record('care',`${d.name} · ${a.tipo}`,recompensa);$('status').textContent=recompensa?`${d.name} encontrou ${recompensa} moedas!`:`${d.name} aprendeu mais um pouco!`;companheiros.reiniciarCaminho();save();
 }
 function alvoBolinha() {
     const frente = [[0, 1], [1, 0], [-1, 0], [0, -1]][p.dir] || [0, 1];
@@ -283,7 +283,7 @@ function dentroDaLoja() {
 
 // Salva o progresso e atualiza o diário de aventura.
 function snapshot() {
-    return { achados:achados.snapshot(), appearance:{...appearance}, story:historia.snapshot(), home:moradia.snapshot(), mapOwned, balance, treats, kit, ball, accessories:vidaCanina.snapshot(), completed, mission, autoTreat,
+    return { expansion:gameplay.snapshot(), achados:achados.snapshot(), appearance:{...appearance}, story:historia.snapshot(), home:moradia.snapshot(), mapOwned, balance, treats, kit, ball, accessories:vidaCanina.snapshot(), completed, mission, autoTreat,
         training: treinamento.dados(), companions:companheiros.snapshot(), village: npcVila.snapshot(), region: regiaoAtual,
         position: { ...interacoes.posicaoSegura(p, valid), dir: p.dir }, world: clima.dados(), technical: tecnicos.snapshot(), advanced: avancado.snapshot() };
 }
@@ -304,6 +304,7 @@ function save() {
 }
 
 function updateJournal() {
+    const extra=gameplay.tracked();document.querySelector('.quest-hud').hidden=!extra;if(extra){$('questTitle').textContent=extra.title;$('questText').textContent=extra.desc+` (${extra.progress}/${extra.target})`;return;}
     if (!mission) {
         const story=historia.target(pets,companheiros.ativo(),regiaoAtual);
         const lar=moradia.target();
@@ -605,6 +606,7 @@ function abrirCaderno(){
     else if(h.stage===1||h.order){text=h.wood&&h.flowers?'Tudo pronto! Entregue os materiais para concluir '+(h.stage===1?'a reforma.':'o pedido do bairro.'):(moradia.target()?.goal||'Explore as novas trilhas.');if(h.wood&&h.flowers)choices.push({label:'Entregar materiais',action:()=>{const reward=moradia.finish();if(reward){balance+=reward;avancado.record('care','Materiais da casa',reward);tecnicos.complete(h.stage===1?'Reforma da casa':'Materiais para o bairro','+'+reward+' moedas');save();}}});}
     else {text='Sua casa está renovada! Você pode comprar melhorias permanentes e fazer novos pedidos de madeira e flores para o bairro.';choices.push({label:'Aceitar pedido do bairro',action:()=>{if(moradia.startOrder()){tecnicos.notify('Novo pedido','Recolha madeira e flores.');save();}}});}
     if(h.stage===2){for(const m of moradia.melhorias.filter(m=>!h.upgrades.includes(m.id)))choices.push({label:m.nome+' · '+m.preco+' moedas',action:()=>{const price=moradia.purchase(m.id,balance);if(!price){$('status').textContent='Moedas insuficientes.';tecnicos.notify('Melhoria indisponível','Você precisa de '+m.preco+' moedas.');return;}balance-=price;avancado.record('purchase',m.nome,-price);tecnicos.notify('Casa melhorada',m.nome+' instalada!');save();}});}
+    choices.push({label:'Decorar a casa',action:()=>interfaceDV.decorMenu()});
     choices.push({label:'Fechar caderno'});
     interfaceDV.talk({name:'Caderno da casa',portrait:'assets/ui/save.png',text,choices});
 }
@@ -635,6 +637,7 @@ function trocarPorPorta(destino,x,y){
 function contextualAction() {
     const objeto = interacoes.acao(p, regiaoAtual);
     if (interacoes.bloqueado()) return objeto;
+    if(!treinamento.ativo()){const extra=gameplay.action(regiaoAtual,p);if(extra)return extra;}
     if(!treinamento.ativo()){const lar=acaoMoradia();if(lar)return lar;}
     const finding=achados.visible(regiaoAtual).find(item=>distance(item)<48);
     if(finding)return {type:'worldPickup',label:'Recolher pedra de rio',anchor:finding};
@@ -677,6 +680,7 @@ function conversarMorador(action) {
     const id = action.npc;
     const chat = npcVila.talk(id,{rain:clima.intensidade()>.2,night:clima.noite()});
     if (!chat) return;
+    gameplay.talk(id);
     if (chat.reward) {
         balance += chat.reward;
         avancado.record("care",chat.name+" · conversa",chat.reward);
@@ -724,16 +728,23 @@ function conversarMorador(action) {
             balance-=150;mapOwned=true;avancado.record("purchase","Mapa do vale",-150);
             tecnicos.notify("Mapa adquirido","Disponível no menu de pausa.");save();
         }});
+        choices.push({label:"Amizade · "+gameplay.friendship(id)+"/100",action:()=>interfaceDV.friendMenu(id,chat)});
+        if(id==="pescador")choices.push({label:"Comprar iscas / vender peixes",action:()=>interfaceDV.tradeMenu("fish")});
+        if(id==="florista")choices.push({label:"Comprar sementes / vender cenouras",action:()=>interfaceDV.tradeMenu("garden")});
         page(text,[...choices,leave]);
     };
     menu();
 }
 
 function interact() {
+    if(pescaAnimada.active()){pescaAnimada.reel(clock);return;}
     if (sonoCasa.ativo() || interfaceDV.blocked() || !$('shop').hidden || transicao || avancado.locked() || avancado.photo) return;
     const action = contextualAction();
     if (!action) return;
     switch (action.type) {
+        case 'expFish': interfaceDV.fishMenu();return;
+        case 'expGarden': interfaceDV.gardenMenu(action.index);return;
+        case 'expFestival': interfaceDV.festivalMenu();return;
         case 'valeEvent': {const e=vidaVale.collect(regiaoAtual,p);if(e){balance+=e.reward;recolher(e,vidaVale.image(e));tecnicos.notify(e.title,'+'+e.reward+' moedas · '+e.text);save();}return;}
         case 'worldPickup':
             if(achados.collect(action.anchor.id)){
@@ -837,7 +848,7 @@ C.tabIndex = 0;
 save();
 
 function abrirMapa(){
-    if(!interfaceDV.active()||avancado.locked()||interfaceDV.blocked()||!$('shop').hidden||interacoes.bloqueado()||transicao||treinamento.ativo()||avancado.photo)return;
+    if(pescaAnimada.active()||!interfaceDV.active()||avancado.locked()||interfaceDV.blocked()||!$('shop').hidden||interacoes.bloqueado()||transicao||treinamento.ativo()||avancado.photo)return;
     if(!mapOwned){tecnicos.notify('Mapa ainda não adquirido','Compre com Seu Nilo na Pradaria do Lago · 150 moedas.');$('status').textContent='Compre o mapa com Seu Nilo.';return;}
     interfaceDV.paperMap();
 }
@@ -849,6 +860,7 @@ addEventListener('keydown', e => {
     const k = tecnicos.resolve(e.key);
     sons.iniciar();
     if (interfaceDV.key(e)) return;
+    if(pescaAnimada.active()){e.preventDefault();if(e.code==='Space')pescaAnimada.hold(true);else if(!e.repeat&&k==='Escape')pescaAnimada.cancel();return;}
     if (sonoCasa.ativo() || avancado.locked()) { e.preventDefault(); return; }
     if ($('shop').hidden && !interacoes.bloqueado() && !transicao && !treinamento.ativo() && avancado.key(e)) { e.preventDefault(); return; }
     if (avancado.photo && ['i','j','c','e','Escape'].includes(k)) { e.preventDefault();return; }
@@ -884,16 +896,16 @@ addEventListener('keydown', e => {
 });
 
 addEventListener('keyup', e => {
-    keys.delete(tecnicos.resolve(e.key));
+    keys.delete(tecnicos.resolve(e.key));if(e.code==='Space')pescaAnimada.hold(false);
 });
 
-addEventListener('blur', () => keys.clear());
+addEventListener('blur', () => {keys.clear();pescaAnimada.hold(false);});
 addEventListener('pointerdown', e => {sons.iniciar();if(e.target.closest?.('button:not(:disabled)'))sons.efeito('menu');});
 
 document.querySelectorAll('[data-key]').forEach(b => {
     b.onpointerdown = e => {
         b.setPointerCapture(e.pointerId);
-        if (!interfaceDV.blocked() && $('shop').hidden && !interacoes.bloqueado()) keys.add(b.dataset.key);
+        if (!pescaAnimada.active() && !interfaceDV.blocked() && $('shop').hidden && !interacoes.bloqueado()) keys.add(b.dataset.key);
     };
     b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => {
         keys.delete(b.dataset.key);
@@ -989,6 +1001,7 @@ function frame(realTime) {
     last = realTime;
     clock += dt * 1000;
     const t = clock;
+    pescaAnimada.update(t);
     if(festivalUntil && (t>=festivalUntil || !naVila()))encerrarFestival();
     if (t - lastAutosave >= 15000 && !transicao) { save(); lastAutosave = t; }
     if(sonoCasa.ativo()) atualizarSono(t);
@@ -1003,7 +1016,7 @@ function frame(realTime) {
     let dx = +(keys.has('d') || keys.has('ArrowRight')) - +(keys.has('a') || keys.has('ArrowLeft'));
     let dy = +(keys.has('s') || keys.has('ArrowDown')) - +(keys.has('w') || keys.has('ArrowUp'));
     // Movimento cardinal: a última tecla pressionada define a direção.
-    if (sonoCasa.ativo() || !$('shop').hidden || interacoes.bloqueado() || transicao || avancado.locked()) {
+    if (pescaAnimada.active() || sonoCasa.ativo() || !$('shop').hidden || interacoes.bloqueado() || transicao || avancado.locked()) {
         dx = 0;
         dy = 0;
     }
@@ -1060,7 +1073,7 @@ function frame(realTime) {
             if (resultado.moedas !== undefined) {
                 balance += resultado.moedas;
                 if(resultado.dog!==null&&resultado.dog!==undefined){companheiros.treino(resultado.dog,resultado.xp);registrarEventoCao(resultado.dog,'treino');}
-                tecnicos.record('training');
+                tecnicos.record('training');if(resultado.dog!==null&&resultado.dog!==undefined)gameplay.event('train');
                 avancado.record('training',resultado.mensagem,resultado.moedas);
                 tecnicos.complete(resultado.mensagem, "+"+resultado.moedas+" moedas", "Treinamento concluído");
                 if (resultado.moedas > 0) effects.push({ x: treinamento.cao.x, y: treinamento.cao.y - 65, start: t, value: resultado.moedas });
@@ -1137,7 +1150,8 @@ function frame(realTime) {
     mundo262.piso(g,regiaoAtual,t);
     natureza2853.piso(g,regiaoAtual,t);
     if(regiaoAtual==='cachoeira')cachoeira.desenharPonte(g);
-    moradia.render(g,t,regiaoAtual);
+    moradia.render(g,t,regiaoAtual);gameplay.render(g,regiaoAtual);
+    if(pescaAnimada.active())pescaAnimada.line(g,t);
     if (emCasa()) polimento.poeiraCasa(g, t, clima.noite());
     clima.rastros(g, p, regiao().ambiente.estrada, t, regiaoAtual);
     ambiente.fundo(g, t, dt, p, regiao().ambiente);
@@ -1226,6 +1240,7 @@ function frame(realTime) {
             y: poseDescanso?.sentado ? poseDescanso.banco.base+.1 : p.y,
             render: () => {
                 if (sonoCasa.deitado()) return;
+                if(pescaAnimada.playerPose(g,t))return;
                 if (avancado.playerPose(playerImage,p,t,draw)) return;
                 if (poseDescanso) {
                     draw(restImage, p.x, p.y, 72, poseDescanso.altura);
@@ -1253,7 +1268,7 @@ function frame(realTime) {
     if (noCampo() && (treinamento.ativo() || treinamento.perto(p))) treinamento.renderizar(g, t);
 
     // Mostra a ação contextual dentro do próprio mapa.
-    const action = !sonoCasa.ativo() && $('shop').hidden && !transicao && !avancado.locked() && !avancado.photo ? contextualAction() : null;
+    const action = !pescaAnimada.active() && !sonoCasa.ativo() && $('shop').hidden && !transicao && !avancado.locked() && !avancado.photo ? contextualAction() : null;
     positionWorldPrompt(action);
 
     // Sinal discreto sobre o cachorro que aguarda uma entrega.
@@ -1297,6 +1312,8 @@ function frame(realTime) {
 // Carregamento independente de cada slot; mantém as coordenadas quando seguras.
 const origensCaes = pets.map(d => ({ ...d }));
 function carregarSlot(data = {}) {
+    pescaAnimada.cancel();
+    gameplay.load(data.expansion);
     sonoCasa.limpar();
     closeShop();
     encerrarFestival();
@@ -1347,14 +1364,15 @@ function aplicarOpcoes(settings) {
     sons.configurar(settings);
 }
 function bloquearMenu(estado) {
+    if(estado)pescaAnimada.cancel();
     keys.clear(); p.walk=false;p.run=false;last=null;ultimoQuadro=null;
     sons.pausar(estado);
     if (estado) { avancado.setPhoto(false); avancado.setDebug(false); }
 }
-$('dogsButton').onclick=()=>{if(!sonoCasa.ativo()&&!avancado.locked()&&!transicao&&$('shop').hidden&&!interfaceDV.blocked()&&!interacoes.bloqueado()&&!treinamento.ativo())interfaceDV.dogsMenu();};
-$('pauseButton').onclick=()=>{if(!sonoCasa.ativo()&&!avancado.locked()&&!transicao && $('shop').hidden && !interfaceDV.blocked()) interfaceDV.pause();};
-$('journalButton').onclick=()=>{if(!sonoCasa.ativo()&&!avancado.locked()&&!transicao && $('shop').hidden && !interfaceDV.blocked() && !interacoes.bloqueado()) interfaceDV.journal();};
-$('bagButton').onclick=()=>{if(!sonoCasa.ativo()&&!avancado.locked()&&!transicao && $('shop').hidden && !interfaceDV.blocked() && !interacoes.bloqueado()) interfaceDV.inventory();};
+$('dogsButton').onclick=()=>{if(!pescaAnimada.active()&&!sonoCasa.ativo()&&!avancado.locked()&&!transicao&&$('shop').hidden&&!interfaceDV.blocked()&&!interacoes.bloqueado()&&!treinamento.ativo())interfaceDV.dogsMenu();};
+$('pauseButton').onclick=()=>{if(!pescaAnimada.active()&&!sonoCasa.ativo()&&!avancado.locked()&&!transicao && $('shop').hidden && !interfaceDV.blocked()) interfaceDV.pause();};
+$('journalButton').onclick=()=>{if(!pescaAnimada.active()&&!sonoCasa.ativo()&&!avancado.locked()&&!transicao && $('shop').hidden && !interfaceDV.blocked() && !interacoes.bloqueado()) interfaceDV.journal();};
+$('bagButton').onclick=()=>{if(!pescaAnimada.active()&&!sonoCasa.ativo()&&!avancado.locked()&&!transicao && $('shop').hidden && !interfaceDV.blocked() && !interacoes.bloqueado()) interfaceDV.inventory();};
 addEventListener('pagehide',()=>{if(interfaceDV.active()&&!transicao) save();});
 document.addEventListener('visibilitychange',()=>{
     keys.clear(); last=null; ultimoQuadro=null;
@@ -1362,7 +1380,7 @@ document.addEventListener('visibilitychange',()=>{
     if(document.hidden && interfaceDV.active() && !transicao) save();
 });
 avancado.init({canvas:C,player:p,clear:()=>keys.clear(),command:cmd=>{
-    if(interfaceDV.blocked()||!$('shop').hidden||interacoes.bloqueado()||transicao||treinamento.ativo())return;
+    if(pescaAnimada.active()||interfaceDV.blocked()||!$('shop').hidden||interacoes.bloqueado()||transicao||treinamento.ativo())return;
     if(cmd==='time')clima.avancar();
     if(cmd==='rain')clima.alternarChuva();
     if(cmd==='season'){clima.proximaEstacao();ambiente.limpar();polimento.limpar();save();}
@@ -1379,9 +1397,14 @@ florestamento.iniciar();
 mundo262.iniciarVegetacao();
 natureza2853.iniciar();
 estacoes.preparar();
+gameplay.prepare();
+$('fishWorldReel').onpointerdown=e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);pescaAnimada.hold(true);};
+for(const event of ['pointerup','pointercancel','lostpointercapture'])$('fishWorldReel').addEventListener(event,()=>pescaAnimada.hold(false));
+$('fishWorldCancel').onclick=()=>pescaAnimada.cancel();
 interfaceDV.init({load:carregarSlot, snapshot, settings:aplicarOpcoes, pause:bloquearMenu,
     clear:()=>keys.clear(), focus:()=>C.focus({preventScroll:true}),
     dogAction,
+    startFishing:()=>pescaAnimada.start(clock),
     useGood:id=>{if(achados.use(id,companheiros.ativo())){sons.efeito("happy");save();return true;}return false;},
     previewStyle:(canvas,style,dir)=>figurino.amostra(canvas,style,player[dir][dir===3?2:0],dir),
     applyStyle:style=>{appearance=figurino.limpar(style);return save();},
@@ -1393,4 +1416,4 @@ interfaceDV.init({load:carregarSlot, snapshot, settings:aplicarOpcoes, pause:blo
 requestAnimationFrame(frame);
 
 // Carrega recursos essenciais antes de liberar a tela inicial.
-imersao.loading([...Object.values(imagensRegioes), ...player.flat(), ...runningPlayer.flat(), ...dogs.flat(2), ...npcVila.resources(),...natureza2853.resources(),...estacoes.recursosMapas()]);
+imersao.loading([...Object.values(imagensRegioes), ...player.flat(), ...runningPlayer.flat(), ...dogs.flat(2), ...npcVila.resources(),...natureza2853.resources(),...estacoes.recursosMapas(),...pescaAnimada.resources()]);

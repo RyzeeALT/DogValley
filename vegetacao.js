@@ -258,7 +258,7 @@ const vegetacao = (() => {
         {asset:"vegetacao/campoSul_0",x:1104,y:822,w:138,h:148,base:963,cx:1173,old:[1104,822]},
         {asset:"vegetacao/campoSul_2",x:1174,y:910,w:148,h:162,base:1068,cx:1248,old:[1174,910]}
     );
-    const carregar = nome => { const img = new Image(); img.src = `assets/${nome}.png?v=2854`; return img; };
+    const carregar = nome => { const img = new Image(); img.src = `assets/${nome}.png?v=2855`; return img; };
     const fundos = {};
     dados.cachoeira = [
         [563,14,1],[734,28,0],[904,29,2],

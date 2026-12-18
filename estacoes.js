@@ -3,7 +3,7 @@ const estacoes=(()=>{
     const cache=new Map();
     const nomes=['primavera','verao','outono','inverno'];
     const regioesExternas=['vila','campoSul','residencial','bosque','pradaria','cachoeira'];
-    function imagem(path){if(!cache.has(path)){const i=new Image();i.src=`assets/estacoes/${path}.png?v=2854`;cache.set(path,i);}return cache.get(path);}
+    function imagem(path){if(!cache.has(path)){const i=new Image();i.src=`assets/estacoes/${path}.png?v=2855`;cache.set(path,i);}return cache.get(path);}
     function mapa(ctx,id){if(!regioesExternas.includes(id))return false;const im=imagem(`${clima.estacao()}/mapas/${id}`);if(!im.naturalWidth)return false;ctx.drawImage(im,0,0,1448,1086);return true;}
     function arvore(asset,fallback){const i=imagem(`${clima.estacao()}/${asset}`);return i.naturalWidth?i:fallback;}
     const plantas=new Set(['grass','flowers_white','flowers_pink','reeds','natureza/arbusto_frutos','natureza/samambaia_vale','natureza/flores_lilas']);
@@ -60,6 +60,6 @@ const estacoes=(()=>{
             draw(ctx,efeito(winter?`neve_${i%3}`:`folha_${fall?i%3:s==='primavera'?3+i%2:5}`),x,y,sz,sz);
         }ctx.restore();
     }
-    function hud(){const c=clima.calendario(),e=document.getElementById('seasonHud');if(!e)return;const text=`${c.nome} · Dia ${c.diaEstacao}/28 · Ano ${c.ano} · ${clima.hora()}`;if(e.textContent!==text)e.textContent=text;e.dataset.season=c.estacao;}
+    function hud(){relogioVale.hud();}
     return {mapa,arvore,planta,preparar,piso,frente,hud,recursosMapas:()=>nomes.flatMap(s=>regioesExternas.map(id=>imagem(`${s}/mapas/${id}`)))};
 })();

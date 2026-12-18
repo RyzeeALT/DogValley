@@ -16,6 +16,9 @@
     <link rel="stylesheet" href="estacoes.css?v=271">
     <link rel="stylesheet" href="retro-ui.css?v=276">
     <link rel="stylesheet" href="imersao.css?v=277">
+    <link rel="stylesheet" href="gameplay.css?v=286">
+    <link rel="stylesheet" href="interface287.css">
+    <link rel="stylesheet" href="pergaminho288.css">
 </head>
 <body>
     <div id="loadingVale" role="status" aria-live="polite">
@@ -29,7 +32,10 @@
         <span id="balance">0</span>
     </div>
 
-    <div id="seasonHud" class="season-hud" aria-label="Calendário do vale"></div>
+    <aside id="seasonHud" class="season-hud" aria-label="Calendário do vale">
+        <div class="vale-clockface"><canvas id="valeDial" width="64" height="64" aria-hidden="true"></canvas></div>
+        <div class="vale-clock-info"><div class="vale-calendar"><span id="valeDate">Dia 1 / 28</span><img id="valeWeather" src="assets/clock287/sun.png" alt="Tempo limpo"></div><strong id="valeTime">08:00</strong><small id="valeSeason">Primavera · Ano 1</small></div>
+    </aside>
     <!-- Mapa e janela da loja -->
     <main>
         <canvas id="game" width="1448" height="1086" aria-label="Mapa interativo DogValley"></canvas>
@@ -42,6 +48,11 @@
             <button id="mapToggle" aria-label="Mostrar ou esconder minimapa" title="Minimapa (F3)">−</button>
             <div id="miniMap"><strong id="miniName">Vila Central</strong><canvas id="miniCanvas" width="156" height="117" aria-label="Mapa da região"></canvas><span id="miniGoal"></span></div>
         </aside>
+        <section id="fishingHud" hidden aria-label="Pesca" aria-live="off">
+            <div class="fish-world-heading"><img src="assets/expansao/rod.png" alt=""><strong id="fishingLabel" role="status"></strong></div>
+            <div id="fishWorldBar" hidden><div class="fish-world-track"><span id="fishWorldZone"></span><i id="fishWorldNeedle"></i></div><div class="fish-world-countdown"><i id="fishWorldTimer"></i></div></div>
+            <div class="fish-world-controls"><span id="fishWorldHint"></span><button id="fishWorldReel" hidden type="button">Segure para subir</button><button id="fishWorldCancel" type="button">Cancelar</button></div>
+        </section>
         <button id="worldPrompt" class="world-prompt" aria-label="Interagir" hidden>···</button>
         <div class="modal" id="shop" hidden>
             <section class="shop-panel" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
@@ -108,19 +119,19 @@
     <script src="atlas-figurino.js?v=2710"></script>
     <script src="figurino.js?v=2710"></script>
     <script src="tecnicos.js?v=274"></script>
-    <script src="interface.js?v=277"></script>
-    <script src="ambiente.js?v=2854"></script>
+    <script src="interface.js?v=288"></script>
+    <script src="ambiente.js?v=2855"></script>
     <script src="iluminacao.js?v=274"></script>
     <script src="deck-nilo.js"></script>
     <script src="cachoeira.js?v=271"></script>
     <script src="achados.js?v=269"></script>
-    <script src="regioes.js?v=269"></script>
+    <script src="regioes.js?v=2855"></script>
     <script src="props.js?v=268"></script>
     <script src="camera.js"></script>
     <script src="treinamento.js"></script>
     <script src="agua.js"></script>
     <script src="interacoes.js?v=269"></script>
-    <script src="vegetacao.js?v=2854"></script>
+    <script src="vegetacao.js?v=2855"></script>
     <script src="acessorios-caes.js?v=274"></script>
     <script src="neve-caes.js?v=274"></script>
     <script src="vida.js?v=28"></script>
@@ -140,14 +151,18 @@
     <script src="sensacao.js?v=277"></script>
     <script src="feira.js?v=28"></script>
     <script src="npcs.js?v=283"></script>
-    <script src="mundo262.js?v=2854"></script>
+    <script src="mundo262.js?v=2855"></script>
     <script src="cachorros-casa.js?v=273"></script>
     <script src="florestamento.js?v=284"></script>
     <script src="sono-casa.js"></script>
-    <script src="estacoes.js?v=2854"></script>
+    <script src="relogio-vale.js?v=288"></script>
+    <script src="estacoes.js?v=288"></script>
     <script src="imersao.js?v=28"></script>
     <script src="vida-vale.js?v=28"></script>
-    <script src="natureza2853.js?v=2854"></script>
-    <script src="game.js?v=2854"></script>
+    <script src="natureza2853.js?v=2855"></script>
+    <script src="gameplay.js?v=288"></script>
+    <script src="pesca-poses.js?v=288"></script>
+    <script src="pesca-animada.js?v=288"></script>
+    <script src="game.js?v=288"></script>
 </body>
 </html>

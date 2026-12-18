@@ -53,6 +53,7 @@ const interfaceDV = (() => {
     }
     let current = -1, screen = 'title', back = 'title', api = null, selected = 'treat';
     let dialogue = null;
+    let bagSort='original';
     let cancelConfirmation = null;
     let captureAction = null;
     const $ui = id => document.getElementById(id);
@@ -131,6 +132,7 @@ const interfaceDV = (() => {
         bind('acceptConfirm', () => { cancelConfirmation = null; accept(); });
     }
     function resume() {
+        gameplay.cancelCast();
         stopDialogue();
         screen = 'game'; imersao.menuClose(overlay()); overlay().hidden = true; document.body.classList.remove('ui-open');
         api.clear(); api.pause(false); api.focus();
@@ -140,10 +142,7 @@ const interfaceDV = (() => {
         const sign = (id,label,icon,cls='')=>btn(id,`<img src="assets/${icon}.png" alt="">${label}`,'trail-action '+cls);
         const trail = [
             sign('resumeGame','Continuar','ui/retro/play','primary'),
-            sign('pauseJournal','Diário','ui/retro/book'),
             sign('pauseDogs','Meus cães','ui/retro/paw'),
-            sign('pauseBag','Mochila','ui/retro/bag'),
-            sign('pauseWardrobe','Guarda-roupa','casa_v261/wardrobe'),
             sign('pauseMap','Mapa do vale','world262/map_icon'),
             sign('pauseSettings','Configurações','ui/retro/gear'),
             sign('saveGame','Salvar jogo','ui/retro/save'),
@@ -151,13 +150,11 @@ const interfaceDV = (() => {
             sign('exitGame','Salvar e voltar ao início','ui/exit')
         ].join('');
         show('pause','Pausa','',`<div class="trail-menu">${trail}</div><p id="saveNotice" role="status" class="muted"></p>`);
-        bind('pauseWardrobe',()=>wardrobe('pause'));
-        bind('resumeGame',resume); bind('pauseBag',()=>inventory('pause')); bind('pauseDogs',()=>dogsMenu('pause'));
+        bind('resumeGame',resume); bind('pauseDogs',()=>dogsMenu('pause'));
         $ui('pauseMap').disabled = !api.snapshot().mapOwned;
         bind('pauseMap',paperMap);
         bind('saveGame',()=>{$ui('saveNotice').textContent=save(api.snapshot())?'Progresso salvo!':'Não foi possível salvar no navegador.';});
         bind('pauseSettings',()=>options('pause'));
-        bind('pauseJournal',()=>journal('pause'));
         bind('backupGame',()=>{save(api.snapshot());tecnicos.exportFile(api.snapshot(),current);});
         bind('exitGame',()=>{const exit=()=>{current=-1;title();};if(save(api.snapshot())) exit();else confirmMenu('Não foi possível salvar. Voltar ao início mesmo assim?',exit,pause);});
     }
@@ -223,6 +220,7 @@ const interfaceDV = (() => {
         api.techEvent('bag');
         const data=api.snapshot();
         const items=[
+            ...gameplay.inventory(),
             {id:'treat',name:'Petisco',img:'treat',qty:data.treats,desc:'Alimenta um cão adotado (+35 saciedade) ou acrescenta 8 moedas à próxima entrega. Uso nas entregas pode ser desativado.'},
             {id:'kit',name:'Kit de brinquedos',img:'itens/kit',qty:data.kit?1:0,desc:'Melhoria permanente: acrescenta 5 moedas a cada entrega.'},
             {id:'ball',name:'Bolinha',img:'toy',qty:data.ball?1:0,desc:'Item permanente. Libera a brincadeira de buscar bolinha com o companheiro ativo.'},
@@ -232,17 +230,19 @@ const interfaceDV = (() => {
             ...achados.goods.map(a=>({id:a.id,name:a.name,img:a.image,qty:data.achados.qtd[a.id],desc:a.description,effect:a.effect})),
             {id:'pedra',name:'Pedra de rio',img:'itens/pedra',qty:data.achados.recolhidos.length,desc:'Lembrança encontrada junto à Cachoeira do Vale.'}
         ];
-        const groups = [['all','Todos','ui/retro/bag'],['food','Cuidados','treat'],['play','Brinquedos','toy'],['access','Acessórios','coleira'],['quest','Achados','itens/pedra']];
-        const groupOf = i => i.id==='treat'||i.effect?'food': ['kit','ball'].includes(i.id)?'play': dogAccessories.some(a=>a.id===i.id)?'access':'quest';
-        const visible=items.filter(i=>i.qty>0 && (category==='all'||groupOf(i)===category));
+        const groups = [['all','Todos','ui/retro/bag'],['food','Cuidados','treat'],['play','Brinquedos','toy'],['access','Acessórios','coleira'],['quest','Achados','itens/pedra'],['materials','Materiais','expansao/seed'],['fish','Peixes','expansao/trout']];
+        const groupOf = i => i.category || (i.id==='treat'||i.effect?'food': ['kit','ball'].includes(i.id)?'play': dogAccessories.some(a=>a.id===i.id)?'access':'quest');
+        const visible=items.filter(i=>i.qty>0 && (category==='all'||groupOf(i)===category)).sort((a,b)=>bagSort==='name'?a.name.localeCompare(b.name,'pt-BR'):bagSort==='qty'?b.qty-a.qty:0);
         const slots=Math.max(28,Math.ceil(visible.length/7)*7);
         const selectedItem=visible.find(i=>i.id===item)||visible[0]||null;
         item=selectedItem?.id||''; selected=item;
         const cells=visible.map(i=>`<button id="item-${i.id}" title="${clean(i.name)}" aria-label="${clean(i.name)}: ${i.qty}" aria-pressed="${i.id===item}"><img src="assets/${i.img}.png?v=279" alt=""><span class="qty">${i.qty}</span></button>`).join('')+'<div class="empty" aria-hidden="true"></div>'.repeat(slots-visible.length);
         const tabs=groups.map(([id,label,art])=>`<button id="bag-tab-${id}" aria-pressed="${category===id}" title="${label}">${icon(art)}<span>${label}</span></button>`).join('');
-        const action=item==='treat'?btn('itemUse',data.autoTreat!==false?'Reservar petiscos':'Ativar uso nas entregas','primary'):selectedItem?.effect?btn('useGood','Usar no companheiro','primary'):'';
-        const itemState=selectedItem?(notice||(selectedItem.effect?(companheiros.ativo()===null?'Leve um companheiro para usar.':selectedItem.qty?'Disponível':'Nenhum na mochila'):item==='pedra'?'Achado da cachoeira':item==='treat'?(data.autoTreat!==false?'Uso nas entregas: ativado':'Uso nas entregas: reservado'):item==='kit'?(data.kit?'Bônus ativo':'Ainda não adquirido'):item==='ball'?(data.ball?'Pronta para brincar':'Ainda não adquirida'):dogAccessories.some(a=>a.id===item)?(selectedItem.qty?'Disponível em Meus cães':'Ainda não adquirido'):selectedItem.qty?'Pronto para entregar':'Nenhum item coletado')):'';
-        show('inventory','Mochila',`${data.balance} moedas · ${items.filter(i=>i.qty>0).length} itens diferentes`,`<div class="inventory-book"><nav class="inventory-tabs" aria-label="Categorias da mochila">${tabs}</nav><div class="dv-grid">${cells}</div><div class="dv-details">${selectedItem?`<img class="selected-item-art" src="assets/${selectedItem.img}.png?v=279" alt=""><div class="item-copy"><strong>${selectedItem.name} × ${selectedItem.qty}</strong><p>${selectedItem.desc}</p><p class="muted">${itemState}</p>${action}${item==='treat'&&data.treats?btn('feedFromBag','Alimentar companheiro'):''}</div>`:'<p>Nenhum item nesta categoria. Explore o vale para preencher a mochila.</p>'}</div></div>`,`${btn('bagBack','Voltar')}<span>Selecione um espaço</span>`);
+        const action=gameplay.items.some(i=>i.id===item)?btn('discardExtra','Descartar 1','danger'):item==='treat'?btn('itemUse',data.autoTreat!==false?'Reservar petiscos':'Ativar uso nas entregas','primary'):selectedItem?.effect?btn('useGood','Usar no companheiro','primary'):'';
+        const itemState=selectedItem?(notice||(selectedItem.category?'Na mochila':(selectedItem.effect?(companheiros.ativo()===null?'Leve um companheiro para usar.':selectedItem.qty?'Disponível':'Nenhum na mochila'):item==='pedra'?'Achado da cachoeira':item==='treat'?(data.autoTreat!==false?'Uso nas entregas: ativado':'Uso nas entregas: reservado'):item==='kit'?(data.kit?'Bônus ativo':'Ainda não adquirido'):item==='ball'?(data.ball?'Pronta para brincar':'Ainda não adquirida'):dogAccessories.some(a=>a.id===item)?(selectedItem.qty?'Disponível em Meus cães':'Ainda não adquirido'):selectedItem.qty?'Pronto para entregar':'Nenhum item coletado'))):'';
+        show('inventory','Mochila',`${data.balance} moedas · ${items.filter(i=>i.qty>0).length} itens diferentes`,`<div class="exp-sort">${btn('bagSort','Organizar: '+({name:'Nome',qty:'Quantidade',original:'Padrão'}[bagSort]))}</div><div class="inventory-book"><nav class="inventory-tabs" aria-label="Categorias da mochila">${tabs}</nav><div class="dv-grid">${cells}</div><div class="dv-details">${selectedItem?`<img class="selected-item-art" src="assets/${selectedItem.img}.png?v=279" alt=""><div class="item-copy"><strong>${selectedItem.name} × ${selectedItem.qty}</strong><p>${selectedItem.desc}</p><p class="muted">${itemState}</p>${action}${item==='treat'&&data.treats?btn('feedFromBag','Alimentar companheiro'):''}</div>`:'<p>Nenhum item nesta categoria. Explore o vale para preencher a mochila.</p>'}</div></div>`,`${btn('bagBack','Voltar')}<span>Selecione um espaço</span>`);
+        bind('bagSort',()=>{bagSort=bagSort==='original'?'name':bagSort==='name'?'qty':'original';inventory(origin,item,'',category);});
+        if($ui('discardExtra'))bind('discardExtra',()=>confirmMenu('Descartar uma unidade de '+selectedItem.name+'?',()=>{gameplay.discard(item);inventory(origin,item,'Item descartado.',category);},()=>inventory(origin,item,'',category)));
         groups.forEach(([id])=>bind('bag-tab-'+id,()=>inventory(origin,item,'',id)));
         visible.forEach(i=>bind('item-'+i.id,()=>inventory(origin,i.id,'',category)));
         if(selectedItem?.effect){
@@ -269,7 +269,7 @@ const interfaceDV = (() => {
         const ballCount=api.snapshot().ball?1:0;
         const task=d?dogCatalog[chosen]:null;
         const accessories=d?`<div class="dog-accessories"><h3>Acessórios</h3><div>${btn('acc-nenhum','Sem acessório',!d.acessorio?'primary':'')}${dogAccessories.map(a=>`<button id="acc-${a.id}" ${api.snapshot().accessories?.[a.id]?'':'disabled'} class="${d.acessorio===a.id?'primary':''}"><img src="assets/${a.id}.png?v=279" alt="">${a.name}</button>`).join('')}</div></div>`:'';
-        const details=d?`<div class="dog-sheet" data-dog-view="${view}"><div class="dog-heading"><div class="dog-portrait"><canvas id="equippedDogPortrait" width="40" height="42" aria-label="Retrato do cão com acessório equipado"></canvas></div><div><h3>${d.nome}${state.favorito===chosen?' *':''}</h3><p>${d.raca} · ${d.personalidade}</p><p>Nível ${d.nivel} · ${d.xp%50}/50 XP · ${d.sessoes} treino(s)</p></div></div><nav class="dog-view-tabs" aria-label="Ficha do cão">${[['profile','Perfil','ui/retro/paw'],['commands','Comandos','toy'],['accessories','Acessórios','coleira']].map(([id,label,art])=>`<button id="dog-view-${id}" aria-pressed="${view===id}">${icon(art)}${label}</button>`).join('')}</nav><div class="dog-info-grid"><div class="dog-bars">${bars}</div><div class="dog-actions">${btn('dogSelect',state.ativo===chosen?'Deixar em casa':'Levar junto','primary')}${btn('dogPet','Carinho')}${btn('dogFeed','Dar petisco ('+api.snapshot().treats+')')}${btn('dogPlay','Brincar')}${btn('dogFetch','Buscar bolinha ('+ballCount+')')}${btn('dogClean','Higienizar')}${btn('dogFav',state.favorito===chosen?'Remover favorito':'Favoritar')}${btn('dogSniff','Farejar')}${btn('dogDig','Cavar')}${btn('dogSit','Sentar')}${btn('dogPaw','Dar a pata')}${btn('dogRoll','Rolar')}</div></div><p class="dog-profile-copy">Bônus: ${d.bonus}</p><p class="dog-profile-copy">Acessório: ${dogAccessories.find(a=>a.id===d.acessorio)?.name||'Nenhum'}</p><div class="dog-event"><strong>${task.title}</strong><p>${({buscar:'Buscar bolinha',farejar:'Farejar na grama',carinho:'Fazer carinho',treino:'Concluir treino',comer:'Dar petisco',pata:'Dar a pata',cavar:'Cavar na grama',sentar:'Sentar'})[task.task]} · ${d.evento}/${task.target}</p><progress max="${task.target}" value="${d.evento}"></progress><p>${d.recebido?'Recompensa recebida':'20 moedas + 10 amizade + 15 XP'}</p></div>${accessories}<p class="muted dog-command-hint">Os comandos são executados ao voltar ao mapa.</p></div>`:`<div class="dog-sheet"><p>Você ainda não adotou nenhum cachorro.</p><p>Ajude um cão a encontrar seu brinquedo (+25 amizade) ou faça carinho (+10). Ao chegar a 50 de amizade, a opção de adoção aparece na conversa.</p></div>`;
+        const details=d?`<div class="dog-sheet" data-dog-view="${view}"><div class="dog-heading"><div class="dog-portrait"><canvas id="equippedDogPortrait" width="40" height="42" aria-label="Retrato do cão com acessório equipado"></canvas></div><div><h3>${d.nome}${state.favorito===chosen?' *':''}</h3><p>${d.raca} · ${d.personalidade}</p><p>Nível ${d.nivel} · ${d.xp%50}/50 XP · ${d.sessoes} treino(s)</p><p>Comandos praticados: ${Object.values(gameplay.snapshot().mastery[chosen]).reduce((a,b)=>a+b,0)}</p></div></div><nav class="dog-view-tabs" aria-label="Ficha do cão">${[['profile','Perfil','ui/retro/paw'],['commands','Comandos','toy'],['accessories','Acessórios','coleira']].map(([id,label,art])=>`<button id="dog-view-${id}" aria-pressed="${view===id}">${icon(art)}${label}</button>`).join('')}</nav><div class="dog-info-grid"><div class="dog-bars">${bars}</div><div class="dog-actions">${btn('dogSelect',state.ativo===chosen?'Deixar em casa':'Levar junto','primary')}${btn('dogPet','Carinho')}${btn('dogFeed','Dar petisco ('+api.snapshot().treats+')')}${btn('dogPlay','Brincar')}${btn('dogFetch','Buscar bolinha ('+ballCount+')')}${btn('dogClean','Higienizar')}${btn('dogFav',state.favorito===chosen?'Remover favorito':'Favoritar')}${btn('dogSniff','Farejar')}${btn('dogDig','Cavar')}${btn('dogSit','Sentar')}${btn('dogPaw','Dar a pata')}${btn('dogRoll','Rolar')}</div></div><p class="dog-profile-copy">Bônus: ${d.bonus}</p><p class="dog-profile-copy">Acessório: ${dogAccessories.find(a=>a.id===d.acessorio)?.name||'Nenhum'}</p><div class="dog-event"><strong>${task.title}</strong><p>${({buscar:'Buscar bolinha',farejar:'Farejar na grama',carinho:'Fazer carinho',treino:'Concluir treino',comer:'Dar petisco',pata:'Dar a pata',cavar:'Cavar na grama',sentar:'Sentar'})[task.task]} · ${d.evento}/${task.target}</p><progress max="${task.target}" value="${d.evento}"></progress><p>${d.recebido?'Recompensa recebida':'20 moedas + 10 amizade + 15 XP'}</p></div>${accessories}<p class="muted dog-command-hint">Os comandos são executados ao voltar ao mapa.</p></div>`:`<div class="dog-sheet"><p>Você ainda não adotou nenhum cachorro.</p><p>Ajude um cão a encontrar seu brinquedo (+25 amizade) ou faça carinho (+10). Ao chegar a 50 de amizade, a opção de adoção aparece na conversa.</p></div>`;
         show('dogs','Meus cães',`${ids.length}/${state.caes.length} adotados · Um companheiro por vez`,`<div class="dog-book"><nav class="dog-tabs" aria-label="Cães adotados">${list||'<p>Nenhum adotado</p>'}</nav>${details}</div><p id="dogNotice" role="status">${clean(notice)}</p>`,btn('dogsBack','Voltar'));
         ids.forEach(i=>bind('dog-'+i,()=>dogsMenu(origin,i,'',view)));
         if(d)for(const tab of ['profile','commands','accessories'])bind('dog-view-'+tab,()=>dogsMenu(origin,chosen,'',tab));
@@ -368,7 +368,7 @@ const interfaceDV = (() => {
             else if(screen==='slots') title();
             else if(screen==='controls') options(back);
             else if(screen==='journal') back==='pause'?pause():resume();
-            else if(screen==='dialogue') resume();
+            else if(screen==='dialogue'||screen==='expansion') resume();
             else if(screen==='confirm'){const cancel=cancelConfirmation;cancelConfirmation=null;cancel?.();}
         }
         if (['ArrowUp','ArrowDown'].includes(e.key) && document.activeElement?.tagName === 'BUTTON') {
@@ -408,16 +408,57 @@ const interfaceDV = (() => {
         bind('controlsBack',()=>{captureAction=null;options(origin);});
     }
     // Um diário reúne tutorial, conquistas e desafios do dia, sem novos mapas.
-    function journal(origin='game', tab='story') {
+    function expMenu(title,subtitle,content,notice=''){
+        show('expansion',title,subtitle,`<p class="exp-notice" role="status">${clean(notice)}</p>${content}`,btn('expBack','Voltar ao jogo'));bind('expBack',resume);
+    }
+    const expItem=(id)=>gameplay.items.find(i=>i.id===id);
+    const expRow=(title,desc,buttons='',art='')=>`<article class="exp-row">${art?`<img src="assets/${art}.png" alt="">`:''}<div><strong>${title}</strong><p>${desc}</p></div><div class="exp-actions">${buttons}</div></article>`;
+    function questContent(){return `<h3>Pedidos do vale</h3><p>Aceite vários objetivos ao mesmo tempo. Acompanhe um deles e resgate sua recompensa ao terminar.</p>${gameplay.questRows().map(q=>expRow(q.title,`${q.desc}<br>${q.active?q.progress+'/'+q.target:'Disponível'} · ${q.reward} moedas ${q.done?' · Concluída':''}<progress max="${q.target}" value="${q.progress}"></progress>`,q.done?'✓':!q.active?btn('accept-'+q.id,'Aceitar','primary'):btn('track-'+q.id,gameplay.tracked()?.id===q.id?'Desmarcar':'Acompanhar')+(q.progress>=q.target?btn('reward-'+q.id,'Resgatar','primary'):''),'ui/retro/book')).join('')}<h3>Outros objetivos</h3>${feira.pending().map(q=>`<p>${clean(q.title)} · ${clean(q.goal)}</p>`).join('')||'<p>Nenhum favor pendente.</p>'}`;}
+    function bindQuests(origin){for(const q of gameplay.questRows())for(const [prefix,cmd] of [['accept-','accept'],['track-','track'],['reward-','claim']])if($ui(prefix+q.id))bind(prefix+q.id,()=>{gameplay.questAction(q.id,cmd);journal(origin,'quests');});}
+    function activitiesContent(){const s=gameplay.snapshot(), f=gameplay.festival(), d=api.snapshot();return `<h3>Atividades do vale</h3>${expRow('Pesca','Vá ao píer da Pradaria do Lago. Lance a linha e recolha quando o marcador estiver na faixa verde.','', 'expansao/rod')}${expRow('Jardinagem','Quatro canteiros no Bairro das Patas. Plante, regue em dois dias diferentes e colha no dia seguinte.','', 'expansao/carrot')}${expRow('Decoração','Use o caderno dentro da sua casa para comprar e reposicionar um vaso e mover o tapete adquirido.','', 'casa_v261/plant')}${expRow(f.name,`Dia 14 de ${f.season} · ${f.active?'Acontecendo hoje!': 'Aguarde o dia do festival.'} Leve ${expItem(f.item).name} à praça da Vila Central. ${f.claimed?'Participação registrada.':''}`,'','expansao/festival')}<h3>Moradores</h3>${Object.entries(gameplay.npcs).map(([id,name])=>expRow(name,`${gameplay.relation(id)} · ${gameplay.friendship(id)}/100<progress max="100" value="${gameplay.friendship(id)}"></progress>`)).join('')}<h3>Treinamento e adoção</h3><p>Treine na pista do Campo do Sul. Comandos concluídos com cães adotados aumentam a prática. Adoção: 50 de amizade; procure o cachorro na região onde vive.</p>${dogCatalog.map((dog,i)=>{const a=d.companions.caes[i];return expRow(a.conhecido?dog.name:'Cão desconhecido',a.conhecido?`${a.adotado?'Adotado':'Amizade '+Math.floor(a.amizade)+'/50'} · ${a.adotado?gameplay.tricks.map(t=>t+': '+s.mastery[i][t]).join(' · '):'Converse e faça carinho.'}`:'Explore o vale.','',a.conhecido?'dog_0_'+dog.type*4:'');}).join('')}<h3>Álbum de pesca</h3>${gameplay.items.filter(i=>i.category==='fish').map(i=>expRow(s.caught[i.id]?i.name:'Peixe desconhecido',`${s.caught[i.id]} capturas`, '',i.img)).join('')}`;}
+    function bindActivities(origin){}
+    function tradeMenu(kind,notice=''){
+        const isFish=kind==='fish';const buying=expItem(isFish?'bait':'seed');const sellables=gameplay.items.filter(i=>isFish?i.category==='fish':i.id==='carrot');
+        expMenu(isFish?'Banca de pesca':'Banca de jardinagem',`${balance} moedas`,expRow(buying.name,`${buying.price} moedas · ${gameplay.count(buying.id)} na mochila`,btn('tradeBuy','Comprar','primary'),buying.img)+sellables.map(i=>expRow(i.name,`${i.sell} moedas · ${gameplay.count(i.id)} na mochila`,gameplay.count(i.id)?btn('sell-'+i.id,'Vender 1'):'',i.img)).join(''),notice);
+        bind('tradeBuy',()=>tradeMenu(kind,gameplay.buy(buying.id)));for(const i of sellables)if($ui('sell-'+i.id))bind('sell-'+i.id,()=>tradeMenu(kind,gameplay.sell(i.id)));
+    }
+    function fishMenu(notice=''){
+        const s=gameplay.snapshot(), onDeck=deckNilo.piso(p.x,p.y);
+        expMenu('Pesca no lago',`${gameplay.count('bait')} iscas · ${balance} moedas`,`<div class="exp-fishing"><img src="assets/expansao/rod.png" alt=""><p>${s.rod?'Lance a linha no píer. Aguarde a fisgada. Segure Espaço para subir a barra verde e solte para descer. Mantenha o peixe dentro dela.':'Pegue seu kit inicial de pesca gratuito.'}</p><div class="exp-actions">${s.rod?btn('castFish','Lançar linha','primary')+btn('fishTrade','Comprar iscas / vender'):btn('starterFish','Receber vara e 3 iscas','primary')}</div></div>`,notice||(!onDeck?'Caminhe até as tábuas do píer para lançar a linha.':''));
+        if(!s.rod){bind('starterFish',()=>{gameplay.starter();fishMenu('Kit de pesca recebido.');});return;}
+        $ui('castFish').disabled=gameplay.count('bait')===0||!onDeck;
+        bind('fishTrade',()=>tradeMenu('fish'));
+        bind('castFish',()=>{resume();if(!api.startFishing())fishMenu('Aproxime-se do centro do píer e verifique as iscas.');});
+    }
+    function gardenMenu(i,notice=''){
+        const a=gameplay.snapshot().plots[i];const ready=a?.water===2&&a.last<clima.calendario().dia;
+        expMenu('Horta · Canteiro '+(i+1),gameplay.gardenText(i),`<div class="exp-fishing"><img src="assets/expansao/${!a?'soil':a.water===2?'grown':'sprout'}.png" alt=""><p>Dia ${clima.calendario().dia} · ${gameplay.count('seed')} sementes · ${gameplay.count('carrot')} cenouras</p><p>Regue em dois dias diferentes. Colha a partir do dia seguinte.</p><div class="exp-actions">${!a?btn('plantSeed','Plantar semente','primary'):ready?btn('harvestCrop','Colher','primary'):btn('waterCrop','Regar','primary')}${btn('gardenTrade','Comprar sementes / vender')}</div></div>`,notice);
+        for(const [id,cmd] of [['plantSeed','plant'],['harvestCrop','harvest'],['waterCrop','water']])if($ui(id))bind(id,()=>gardenMenu(i,gameplay.garden(i,cmd)));bind('gardenTrade',()=>tradeMenu('garden'));
+    }
+    function friendMenu(id,chat,notice=''){
+        const f=gameplay.snapshot().friends[id], offered=gameplay.items.filter(i=>i.sell&&gameplay.count(i.id));const line=f.xp>=80?'Você faz parte da minha família no vale.':f.xp>=50?'Gosto muito das nossas conversas. Obrigado por sempre lembrar de mim.':f.xp>=20?'É bom ter alguém como você na vila.':chat.tip;
+        expMenu(chat.name,`${gameplay.relation(id)} · ${f.xp}/100`,`<p>${clean(line)}</p><progress max="100" value="${f.xp}"></progress><h3>Presentes</h3><p>Converse e entregue um presente por dia do jogo.</p>${offered.length?offered.map(i=>expRow(i.name,`${gameplay.count(i.id)} disponíveis`,f.gift!==clima.calendario().dia?btn('gift-'+i.id,'Presentear'): 'Presente entregue hoje',i.img)).join(''):'<p>Pesque ou cultive um presente primeiro.</p>'}`,notice);
+        for(const i of offered)if($ui('gift-'+i.id))bind('gift-'+i.id,()=>friendMenu(id,chat,gameplay.gift(id,i.id)));
+    }
+    function decorMenu(notice=''){
+        const f=gameplay.snapshot().furniture;const positions=['Criado-mudo','Mesa','Cômoda'];expMenu('Decoração da casa',`${balance} moedas`,`<p>Escolha posições predefinidas para não bloquear caminhos.</p>${expRow('Vaso decorativo',f.plant?'Posição: '+positions[f.position]:'35 moedas',f.plant?btn('movePlant','Mover vaso'):btn('buyPlant','Comprar','primary'),'casa_v261/plant')}${expRow('Tapete da amizade',moradia.snapshot().upgrades.includes('tapete')?'Posição '+(f.rug+1)+' de 3':'Compre o tapete no caderno da casa.',moradia.snapshot().upgrades.includes('tapete')?btn('moveRug','Mover tapete'):'','casa_v261/rug')}`,notice);for(const [id,cmd] of [['movePlant','plant'],['buyPlant','buy'],['moveRug','rug']])if($ui(id))bind(id,()=>decorMenu(gameplay.furniture(cmd)));
+    }
+    function festivalMenu(notice=''){
+        const f=gameplay.festival(),i=expItem(f.item);expMenu(f.name,'Festival sazonal · Dia 14',`<div class="exp-fishing"><img src="assets/expansao/festival.png" alt=""><p>Entregue ${i.name} para a mesa comunitária e receba 30 moedas.</p><p>${gameplay.count(i.id)} na mochila · ${f.claimed?'Participação concluída!':'Uma participação por estação.'}</p>${f.active&&!f.claimed&&gameplay.count(i.id)?btn('festivalAttend','Participar','primary'):''}</div>`,notice);if($ui('festivalAttend'))bind('festivalAttend',()=>festivalMenu(gameplay.attend()));
+    }
+
+    function journal(origin='game', tab='quests') {
         back=origin;
         if(tecnicos.rollover())save(api.snapshot());
         const data=tecnicos.snapshot();
-        const index = [ ['story','História'], ['daily','Diárias'], ['awards','Conquistas'],
-            ['dex','DogDex'], ['home','Moradia'], ['stats','Estatísticas'], ['guide','Guias'] ];
-        const journalIcons={story:"ui/retro/book",daily:"ui/retro/save",awards:"coin_0_0",dex:"ui/retro/paw",home:"casa_v261/chest",stats:"itens/pedra",guide:"world262/map_icon"};
+        const index = [ ['quests','Missões'], ['story','História'], ['daily','Diárias'], ['awards','Conquistas'],
+            ['dex','DogDex'], ['home','Moradia'], ['activities','Atividades'], ['stats','Estatísticas'], ['guide','Guias'] ];
+        const journalIcons={quests:'ui/retro/book',activities:'expansao/rod',story:"ui/retro/book",daily:"ui/retro/save",awards:"coin_0_0",dex:"ui/retro/paw",home:"casa_v261/chest",stats:"itens/pedra",guide:"world262/map_icon"};
         const tabs=index.map(([key,label])=>`<button type="button" id="tab-${key}"${tab===key?' aria-current="page"':''}>${icon(journalIcons[key])}${label}</button>`).join('');
         let content='';
-        if(tab==='story') {
+        if(tab==='quests'){content=questContent();}
+        else if(tab==='activities'){content=activitiesContent();}
+        else if(tab==='story') {
             const st=historia.snapshot();const step=historia.current();const chapters=['Uma vila esquecida','A alegria de Pingo','O segredo de Churros','A confiança de Yuki','A Festa das Patas'];
             const entries=chapters.map((title,i)=>{const group=historia.steps.filter(s=>s.chapter===i+1);const start=historia.steps.indexOf(group[0]);const done=Math.max(0,Math.min(group.length,st.stage-start));return `<article class="story-chapter ${done===group.length?'is-done':step?.chapter===i+1?'current':''}"><span>0${i+1}</span><div><strong>${title}</strong><p>${done===group.length?'Concluído':step?.chapter===i+1?'Em andamento':'Aguardando'}</p><progress max="${group.length}" value="${done}"></progress></div></article>`;}).join('');
             const goal=step?step.goal:st.errand==='collect'?historia.request().goal:st.errand==='return'?'Entregue o pedido a Bento.':'Visite Bento para aceitar novos pedidos.';
@@ -444,7 +485,8 @@ const interfaceDV = (() => {
                 return `<div class="tech-task"><img src="${dogPortrait(i)}" alt="" style="width:42px;height:42px;image-rendering:pixelated;align-self:start"><div><strong>#0${i+1} · ${dog.nome}</strong><p>${dog.raca} · ${dog.personalidade}</p><p>${dog.bonus}</p><p>${status} · ${dogCatalog[i].home==='vila'?'Vila Central':'Campo do Sul'} · amizade ${Math.round(dog.amizade)}/100 · nível ${dog.nivel}</p></div></div>`;
             }).join('');
             const adoptedCount=companions.caes.filter(c=>c.adotado).length;
-            content=`<p class="muted">DogDex das regiões · ${adoptedCount}/${companions.caes.length} cães adotados.</p>${cards}`;
+            const breeds=[...new Set(dogCatalog.map(d=>d.breed))];const known=breeds.filter(b=>dogCatalog.some((d,i)=>d.breed===b&&companions.caes[i].conhecido));
+            content=`<p class="muted">${known.length}/${breeds.length} raças descobertas · ${adoptedCount}/${companions.caes.length} cães adotados.</p><div class="exp-breeds">${breeds.map(b=>`<span>${known.includes(b)?b:'???'}</span>`).join('')}</div>${cards}`;
         } else {
             const guide=tab==='guide'; const entries=guide?tecnicos.tutorial:tecnicos.achievements; const done=guide?data.tutorial:data.achievements;
             content=`<p class="muted">${done.length}/${entries.length} concluídos</p>`+entries.map(entry=>`<div class="tech-task ${done.includes(entry.id)?'is-done':''}"><span class="tech-mark">${done.includes(entry.id)?'✓':'·'}</span><div><strong>${entry.title}</strong><p>${entry.desc}</p></div></div>`).join('');
@@ -455,6 +497,8 @@ const interfaceDV = (() => {
         show("journal","Diário de aventura","",`<div class="journal-spread"><nav class="journal-index" aria-label="Índice do diário">${tabs}</nav><div class="journal-page">${tab==="story"?tasks:""}${content}</div></div>`,btn("journalBack","Fechar diário"));
         for(const [key] of index) bind('tab-'+key,()=>{journal(origin,key);$ui('tab-'+key).focus({preventScroll:true});});
         bind('journalBack',()=>origin==='pause'?pause():resume());
+        if(tab==='quests')bindQuests(origin);
+        if(tab==='activities')bindActivities(origin);
         if(tab==='story')bind('trackStory',()=>{api.trackHome(false);journal(origin,'story');});
         if(tab==='home'&&moradia.target())bind('trackHome',()=>{api.trackHome(true);journal(origin,'home');});
         if(tab==='daily')for(const task of tecnicos.tasks())bind('claim-'+task.id,()=>{api.claimDaily(task.id);journal(origin,tab);});
@@ -486,5 +530,5 @@ const interfaceDV = (() => {
         return written;
     }
     function init(bridge){api=bridge;api.settings(settings);refreshHints();title();}
-    return {init,save,key,talk,pause,wardrobe,inventory,journal,dogsMenu,paperMap,settings,blocked:()=>screen!=='game',active:()=>current>=0};
+    return {init,save,key,talk,pause,wardrobe,inventory,journal,dogsMenu,paperMap,settings,fishMenu,gardenMenu,tradeMenu,friendMenu,decorMenu,festivalMenu,blocked:()=>screen!=='game',active:()=>current>=0};
 })();

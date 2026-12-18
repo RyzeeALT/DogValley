@@ -1,0 +1,15 @@
+/* Original pixel parchment, nine-slice edges preserve the torn corners at every size. */
+body > .season-hud, #fishingHud {border:10px solid transparent!important;border-image:url('assets/ui/pergaminho/frame.png') 24 fill / 10px stretch!important;background:none!important;box-shadow:none!important;filter:drop-shadow(2px 3px 0 #35291c77);image-rendering:pixelated;}
+.dv-overlay #uiPanel:not([data-screen=title],[data-screen=paperMap],[data-screen=dialogue]),#shop .shop-panel,.dv-panel[data-screen=dialogue]{border:20px solid transparent!important;border-image:url('assets/ui/pergaminho/frame.png') 24 fill / 20px stretch!important;background:none!important;box-shadow:none!important;filter:drop-shadow(4px 5px 0 #35291c77);}
+#uiPanel:not([data-screen=title],[data-screen=paperMap]) .dv-head,#uiPanel .dv-foot,#shop .shop-header{background:transparent;border-color:#a47b4e;}
+#uiPanel:not([data-screen=title],[data-screen=paperMap]) button,#shop .shop-panel button{border-image-source:url('assets/ui/pergaminho/frame.png');border-image-slice:24 fill;background:none;}
+#uiPanel:not([data-screen=title],[data-screen=paperMap]) button:hover,#shop .shop-panel button:hover{filter:brightness(1.08);}
+#fishingHud[data-phase=bite]{width:min(310px,calc(100vw - 24px));bottom:24px;left:auto;right:18px;transform:none;}
+#fishWorldBar{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.fish-world-track{width:74px;height:clamp(130px,32vh,260px);background:repeating-linear-gradient(0deg,#406d73 0 18px,#497d80 18px 20px);border:3px solid #69452e;margin:4px 0;overflow:hidden;}
+#fishWorldZone{left:0;right:0;top:auto;width:auto;background:#79b65eaa;border:2px solid #c6e48b;box-shadow:inset 0 0 0 2px #4b874b;}
+#fishWorldNeedle{left:50%;top:auto;width:44px;height:30px;background:transparent center/contain no-repeat;box-shadow:none;transform:translate(-50%,50%);image-rendering:pixelated;}
+.fish-world-countdown{width:90%;height:12px;border:2px solid #805a37;background:#8d6b4b;}
+#fishWorldTimer{background:#6eaa54;}
+#fishWorldReel{touch-action:none;user-select:none;}
+.fish-world-controls{flex-wrap:wrap;}

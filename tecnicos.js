@@ -51,6 +51,12 @@ const tecnicos = (() => {
         {id:'perfect',title:'Salto perfeito',desc:'Acumular 50 XP de treinamento.',test:s=>s.training.xp>=50},
         {id:'shopper',title:'Cliente da vila',desc:'Comprar um item.',test:s=>data.purchases>=1||s.kit||s.treats>0},
         {id:'saver',title:'Cofrinho cheio',desc:'Ter 100 moedas.',test:s=>s.balance>=100},
+        {id:'angler',title:'Pescador',desc:'Capturar 5 peixes.',test:s=>(s.expansion?.counts?.fish||0)>=5},
+        {id:'gardener',title:'Dedos verdes',desc:'Colher 6 cenouras.',test:s=>(s.expansion?.counts?.harvest||0)>=6},
+        {id:'bestfriend',title:'Amizade verdadeira',desc:'Chegar a 80 de amizade com um morador.',test:s=>Object.values(s.expansion?.friends||{}).some(f=>f.xp>=80)},
+        {id:'collector',title:'Amigo de todas as raças',desc:'Conhecer as cinco raças do vale.',test:s=>new Set(dogCatalog.filter((_,i)=>s.companions?.caes?.[i]?.conhecido).map(d=>d.breed)).size===5},
+        {id:'festival',title:'Dia de festa',desc:'Participar de um festival sazonal.',test:s=>(s.expansion?.festivals?.length||0)>=1},
+        {id:'family',title:'Família de patas',desc:'Adotar três cães.',test:s=>(s.companions?.caes?.filter(d=>d.adotado).length||0)>=3},
         {id:'guide',title:'Pronto para a aventura',desc:'Completar o tutorial.',test:()=>tutorial.every(t=>data.tutorial.includes(t.id))}
     ];
     const daily = [
@@ -147,7 +153,7 @@ const tecnicos = (() => {
         const out={balance:s.balance,treats:integer(s.treats),kit:s.kit===true,completed:integer(s.completed),autoTreat:s.autoTreat!==false,region:Object.hasOwn(regioes,s.region)?s.region:'vila',training:{xp:integer(s.training?.xp),sessoes:integer(s.training?.sessoes)},world:{dia:Math.max(1,integer(s.world?.dia)),minutos:Number.isFinite(s.world?.minutos)?((s.world.minutos%1440)+1440)%1440:480,chuva:s.world?.chuva===true,intensidade:Math.min(1,Math.max(0,Number(s.world?.intensidade)||0)),acumuloNeve:Math.min(1,Math.max(0,Number(s.world?.acumuloNeve)||0))},mission:null,technical:cleanData(s.technical)};
         if(plain(s.position)&&Number.isFinite(s.position.x)&&Number.isFinite(s.position.y)&&s.position.x>=0&&s.position.x<=1448&&s.position.y>=0&&s.position.y<=1086)out.position={x:s.position.x,y:s.position.y,dir:integer(s.position.dir,3)};
         const m=s.mission;if(plain(m)&&Number.isInteger(m.dog)&&m.dog>=0&&m.dog<dogCatalog.length&&Number.isInteger(m.spot)&&m.spot>=0&&m.spot<4&&['search','return'].includes(m.stage))out.mission={dog:m.dog,spot:m.spot,stage:m.stage};
-        out.advanced=avancado.clean(s.advanced);
+        out.advanced=avancado.clean(s.advanced);out.expansion=gameplay.clean(s.expansion);
         out.mapOwned=s.mapOwned===true;out.village=npcVila.clean(s.village);
         out.appearance=figurino.limpar(s.appearance);
         out.achados=achados.clean(s.achados);

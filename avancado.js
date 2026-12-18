@@ -1,7 +1,7 @@
 // DogValley 0.18 — estatísticas, histórico, ferramentas e detalhes de exploração.
 const avancado = (() => {
     const number = v => typeof v === 'number' && Number.isFinite(v) ? Math.min(1e12, Math.max(0,v)) : 0;
-    const eventos = {purchase:'Compra',delivery:'Entrega',training:'Treinamento',daily:'Diária',region:'Exploração',sign:'Placa',adoption:'Adoção',care:'Cuidado'};
+    const eventos = {purchase:'Compra',delivery:'Entrega',training:'Treinamento',daily:'Diária',region:'Exploração',sign:'Placa',adoption:'Adoção',care:'Cuidado',sale:'Venda',quest:'Missão',friend:'Amizade',garden:'Jardinagem',fishing:'Pesca',festival:'Festival'};
     function clean(raw) {
         const s = raw || {};
         return { seconds:number(s.seconds),distance:number(s.distance),running:number(s.running),earned:number(s.earned),spent:number(s.spent),

@@ -1,3 +1,11 @@
+# v0.28.7 — Relógio e pesca no mundo
+
+Veja `RELEASE-v0.28.7.md` para controles, novidades e detalhes de validação.
+
+# v0.28.6 — Gameplay Expansion
+
+Veja `RELEASE-v0.28.6.md` para os controles, mecânicas, migração de saves e validação.
+
 # v0.27.7 — Polimento e Imersão
 
 - Transição pixelada entre regiões com nome do destino; porta da casa animada por seis PNGs derivados da arte original, abertura/fechamento sem alteração de colisões.
